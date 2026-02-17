@@ -2,7 +2,7 @@ from sqlalchemy import Column, Integer, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy import DateTime
 from datetime import datetime, timezone
-from lib.database import Base 
+from src.lib.database import Base 
 
 
 class Review(Base):

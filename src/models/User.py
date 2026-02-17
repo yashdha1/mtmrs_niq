@@ -2,7 +2,7 @@ from sqlalchemy import Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy import DateTime
 from datetime import datetime, timezone
-from lib.database import Base 
+from src.lib.database import Base 
 
 
 class User(Base):
@@ -14,7 +14,7 @@ class User(Base):
     email = Column(String(255), nullable=True)
     
     # Relationships
-    reviews = relationship('Review', foreign_keys='Review.user_id', back_populates='user')
+    reviews = relationship('Review', back_populates='user')
     sessions = relationship('Session', back_populates='user')
     favorites = relationship('Favorite', back_populates='user')
 

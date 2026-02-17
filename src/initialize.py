@@ -1,17 +1,26 @@
 from lib.database import init_db, fill_media_db
+
+from colorama import Fore, Style
 def starter():
     try:
         print("Initializing database...", end="")
         init_db()
-        print(".......Done.")
-        print("Filling media database with random data...", end="")
-        fill_media_db()
-        print(".......Done.")
+        print(Fore.GREEN + "...Done." + Style.RESET_ALL)
+ 
+        if input("Add 1000 random media entries. Do you want to continue? (y/n): ").lower() != 'y':
+            print(Fore.YELLOW + "Skipping media database population." + Style.RESET_ALL)
+        else:
+            print("Filling media database with random data...", end="")
+            fill_media_db()
+            print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
+        
+        print(Fore.GREEN + "<<<<Project Setup successfull>>>>" + Style.RESET_ALL)
+
     except Exception as e:
-        print("Database connection failed:", e)
+        print(Fore.RED + f"Databases connection failed: {e}" + Style.RESET_ALL)
         return 
     
-    print("HELLO FROM TEH MTMRS BACKEND :")
+    print(Fore.GREEN + "<<<<Project Setup successfull>>>>" + Style.RESET_ALL)
 
 if __name__ == "__main__":
     starter()

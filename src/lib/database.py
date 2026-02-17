@@ -30,7 +30,7 @@ def init_db():
     Base.metadata.create_all(bind=engine)
 
 def fill_media_db():  
-    from models.Media import Media
+    from models.Media import Media, MediaTypes
     from faker import Faker
 
     faker = Faker()
@@ -47,25 +47,25 @@ def fill_media_db():
     
         # add random data
         for _ in range(1000):
-            media_type = random.choice(["movie", "tvshow", "music"])
+            media_type = random.choice([MediaTypes.MOVIE, MediaTypes.TVSHOW, MediaTypes.MUSIC])
 
-            if media_type == "movie":
+            if media_type == MediaTypes.MOVIE:
                 title = faker.catch_phrase()
                 genre = random.choice(movie_genres)
                 creator = faker.name()  # Director
-                media_type = "movie"
+                media_type = MediaTypes.MOVIE
 
-            elif media_type == "tvshow":
+            elif media_type == MediaTypes.TVSHOW:
                 title = faker.bs().title()
                 genre = random.choice(tv_genres)
                 creator = faker.name()  # Show creator
-                media_type = "tvshow"
+                media_type = MediaTypes.TVSHOW
 
             else:  # music
                 title = faker.word().title() + " " + faker.word().title()
                 genre = random.choice(music_genres)
                 creator = faker.name()  # Artist name
-                media_type = "music"
+                media_type = MediaTypes.MUSIC
 
             media_objects.append(
                 Media(

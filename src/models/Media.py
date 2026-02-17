@@ -1,12 +1,12 @@
 from sqlalchemy import Column, Enum, Integer, String, Text
 from sqlalchemy.orm import relationship
 import enum
-from lib.database import Base 
+from src.lib.database import Base 
 
 
 class MediaTypes(enum.Enum):
     MOVIE = "movie"
-    TV_SHOW = "tvshow"
+    TVSHOW = "tvshow"
     MUSIC = "music"
 
 class Media(Base):

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, ForeignKey, Integer
 from sqlalchemy.orm import relationship
-from lib.database import Base
+from src.lib.database import Base
 
 
 class Favorite(Base):

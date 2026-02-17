@@ -1,0 +1,73 @@
+from enum import Enum
+from abc import ABC, abstractmethod 
+
+
+class MediaType(Enum):
+    MOVIE = "movie"
+    WEB_SHOW = "tvshow"
+    MUSIC = "music"
+
+# Absract Product 
+class Media(ABC) : 
+    @abstractmethod 
+    def validate(self) -> bool : 
+        """Validate the structure for the Media class."""
+        pass
+
+# Concrete Products (defaults allow factory to create with no args)
+class Movie(Media):
+    def __init__(self, media_id=0, title="", genre="", creator=""):
+        self.media_id = media_id
+        self.title = title
+        self.creator = creator
+        self.genre = genre
+        self.type = MediaType.MOVIE
+
+    def validate(self) -> bool:
+        return bool(self.media_id and self.title and self.creator and self.genre and self.type)
+
+
+class TVshow(Media):
+    def __init__(self, media_id=0, title="", genre="", creator=""):
+        self.media_id = media_id
+        self.title = title
+        self.creator = creator
+        self.genre = genre
+        self.type = MediaType.WEB_SHOW
+
+    def validate(self) -> bool:
+        return bool(self.media_id and self.title and self.creator and self.genre and self.type)
+
+
+class Music(Media):
+    def __init__(self, media_id=0, title="", genre="", creator=""):
+        self.media_id = media_id
+        self.title = title
+        self.creator = creator
+        self.genre = genre
+        self.type = MediaType.MUSIC
+
+    def validate(self) -> bool:
+        return bool(self.media_id and self.title and self.creator and self.genre and self.type) 
+
+
+# abstract creator factory : 
+class MediaFactory(ABC) : 
+    @abstractmethod
+    def create_media(self) -> Media : 
+        """Factory method to create media objects based on the media type."""
+        pass
+
+
+# concreate creators : 
+class MovieProcessor(MediaFactory):
+    def create_media(self) -> Media:
+        return Movie()
+
+class TVshowProcessor(MediaFactory):
+    def create_media(self) -> Media:
+        return TVshow()
+
+class MusicProcessor(MediaFactory):
+    def create_media(self) -> Media:
+        return Music()

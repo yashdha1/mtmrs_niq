@@ -1,0 +1,50 @@
+import json
+import redis  
+from colorama import Fore, Style
+
+
+def connect_redis():
+    print("Connecting to Redis..." , end="")
+
+    try :
+        r = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+        return r
+    except Exception as e :
+        print(Fore.RED + f" #### Failed to connect to Redis: {e}" + Style.RESET_ALL)
+        return None
+
+def fetch_session_data(sid):
+    try : 
+        r_conn = connect_redis()
+        session_key = f"session:{sid}"
+        session_data = r_conn.get(session_key)
+        if session_data:
+            return json.loads(session_data)
+        else :
+            print(Fore.YELLOW + "Session expired or does not exist." + Style.RESET_ALL)
+            return None
+    except Exception as e : 
+        print(Fore.RED + f"Error fetching session data: {e}" + Style.RESET_ALL)
+        return None
+
+def put_session_data(sid, data, expiry_time=3600) :
+    try : 
+        r_conn = connect_redis()
+        session_key = f"session:{sid}"
+        r_conn.setex(session_key, expiry_time, json.dumps(data))
+    except Exception as e : 
+        print(Fore.RED + f"Error putting session data: {e}" + Style.RESET_ALL)
+
+# helper 
+def validate_session(sid) :  
+    r_conn = connect_redis() # returns a redis connection object
+
+    try : 
+        session_data = r_conn.get(f"session:{sid}")
+        if not session_data : 
+            print(Fore.RED + "Invalid or expired session. Please login again." + Style.RESET_ALL)
+            return None 
+        return json.loads(session_data)
+    except Exception as e : 
+        print(Fore.RED + f"Error during session validation: {e}" + Style.RESET_ALL)
+        return None
