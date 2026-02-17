@@ -1,0 +1,10 @@
+[project]
+name = "mtmrs"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "faker>=40.4.0",
+    "sqlalchemy>=2.0.46",
+]

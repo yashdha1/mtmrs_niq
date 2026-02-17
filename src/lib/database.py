@@ -1,0 +1,83 @@
+import os
+import random
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+Base = declarative_base()
+
+Base = declarative_base()
+
+DATABASE_URL = os.getenv("SQLITE_URL", "sqlite:///media_reviews.db")
+
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False},
+)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+)
+
+
+def init_db():
+    from models.User import User, Session
+    from models.Media import Media, MediaTypes
+    from models.Review import Review 
+    from models.Favorite import Favorite
+
+    Base.metadata.create_all(bind=engine)
+
+def fill_media_db():  
+    from models.Media import Media
+    from faker import Faker
+
+    faker = Faker()
+    media_objects = []
+
+    movie_genres = ["Action", "Comedy", "Drama", "Sci-Fi", "Horror", "Romance", "Thriller"]
+    tv_genres = ["Drama", "Comedy", "Fantasy", "Crime", "Documentary"]
+    music_genres = ["Rock", "Pop", "Jazz", "Hip-Hop", "Electronic", "Classical"]
+
+    session = SessionLocal()
+    try:
+        if session.query(Media).first() is not None:
+            return
+    
+        # add random data
+        for _ in range(1000):
+            media_type = random.choice(["movie", "tvshow", "music"])
+
+            if media_type == "movie":
+                title = faker.catch_phrase()
+                genre = random.choice(movie_genres)
+                creator = faker.name()  # Director
+                media_type = "movie"
+
+            elif media_type == "tvshow":
+                title = faker.bs().title()
+                genre = random.choice(tv_genres)
+                creator = faker.name()  # Show creator
+                media_type = "tvshow"
+
+            else:  # music
+                title = faker.word().title() + " " + faker.word().title()
+                genre = random.choice(music_genres)
+                creator = faker.name()  # Artist name
+                media_type = "music"
+
+            media_objects.append(
+                Media(
+                    title=title,
+                    media_type=media_type,
+                    genre=genre,
+                    creator=creator
+                )
+            )
+        session.bulk_save_objects(media_objects)
+        session.commit() 
+
+
+    finally:
+        session.close()
