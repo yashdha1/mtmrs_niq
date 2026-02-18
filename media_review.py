@@ -1,4 +1,5 @@
 import argparse as ap 
+import os
 import sys  
 from pathlib import Path
 from colorama import Fore, Style
@@ -13,9 +14,9 @@ def cmd_login(ns):
     from src.lib.SessionManager import SessionManager
     result = login(ns.username, ns.password)
     if result:
-        id, sid = result
+        _id, sid = result
         SessionManager.set_stored_session(sid)
-        SessionManager.set_stored_id(id)
+        SessionManager.set_stored_id(_id)
         print(Fore.GREEN + "Session saved for this terminal. Session Created" + Style.RESET_ALL)
         return True
     else : 
@@ -28,6 +29,21 @@ def cmd_register(ns):
     if result:
         print(Fore.GREEN + "User registered successfully." + Style.RESET_ALL)
 
+def logout() : 
+    from src.services.User import logout
+    from src.lib.SessionManager import SessionManager
+    from src.lib.redis_c import delete_session_data
+    
+    user_id = SessionManager.get_stored_id()
+    session_id = SessionManager.get_stored_session()
+    
+    # Delete from Redis 
+    delete_session_data(session_id, user_id)
+    
+    # Clear from SessionManager
+    SessionManager.clear()
+    
+    result = logout(user_id)
 # decorator at the top of application :- 
 def show_banner(username: str = None):
     print(Fore.CYAN + "=" * 50 + Style.RESET_ALL)
@@ -94,14 +110,72 @@ def main() :
         while _APPLICATION_ :
             show_banner(data.get("username", "Guest"))
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
+            print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
             while _APPLICATION_ : 
-                print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
-                uin = input(Fore.YELLOW + ">>>> " + Style.RESET_ALL).strip().lower() 
+                uin = input(Fore.YELLOW + ">>> " + Style.RESET_ALL).strip().lower()
+                
+                # fun :
+                if uin == "" : 
+                    continue  
+                elif uin == "clear" :  
+                    os.system("cls" if os.name == "nt" else "clear")
+                elif uin == "--man" : 
+                    print("manual for all the commands. ")
+                    print("Placeholder for all the commands")
+
                 if uin == "logout" :
-                    SessionManager.delete_stored_session()
+                    logout()
                     _APPLICATION_ = False
-                    break 
-                print(Fore.RED + f"You entered :{uin}" + Style.RESET_ALL) 
+                    break
+
+                # all of this will go to he services: 
+                # 1. lists all thy media
+                if uin == "--list" : 
+                    print("Listing all of the media items...") 
+
+                # 2. review a media item with rating and comment for the current user 
+                elif uin.startswith("--review") :
+                    curr = uin.split(" ")
+                    m_id = curr[1] if len(curr) > 1 else "incorrect usage"
+                    rating = curr[2] if len(curr) > 2 else "incorrect usage"
+                    comment = " ".join(curr[3:]) if len(curr) > 3 else "incorrect usage"
+                    print(f"Reviewing media item {m_id} with rating {rating} and comment: {comment}") 
+                
+                # 3. bulke mein reviews 
+                elif uin.startswith("--bulk-review") :
+                    # Must provide a csv file with all the reviews
+                    print("Bulk media items from a file...")  
+
+                # 4. get the media details of the media 
+                elif uin.startswith("--search") : 
+                    curr = uin.split(" ")
+                    title = curr[1] if len(curr) > 1 else "incorrect usage"
+                    print(f"Getting details for media {title}...")
+
+                # 5. get all of my current reviews 
+                elif uin.startswith("--my-reviews") : 
+                    print("Getting your reviews...")
+                
+                # 6. get the top rated from the ? 
+                elif uin.startswith("--top-rated") : 
+                    print("Getting top rated media items...")
+                
+                # 7. get recommendation ? 
+                elif uin.startswith("--recommend") : 
+                    print("Getting media recommendations for you...")
+                
+                # 8. get notified 
+                elif uin.startswith("--notify") : 
+                    print("Setting up notifications for media updates...")
+
+                else : 
+                    print(Fore.RED + "Unknown command. Type --man for manual." + Style.RESET_ALL)
+
+
+                
+
+                
+                
                 
             print()
 

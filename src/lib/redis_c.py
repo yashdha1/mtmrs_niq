@@ -39,6 +39,19 @@ def put_session_data(sid, data, expiry_time=3600) :
     except Exception as e : 
         print(Fore.RED + f"Error putting session data: {e}" + Style.RESET_ALL)
 
+def delete_session_data(sid, uid=None):
+    try:
+        r_conn = connect_redis()
+        session_key = f"session:{sid}"
+        r_conn.delete(session_key)
+        
+        if uid is not None:
+            r_conn.delete(f"user:{uid}:session")
+        
+        print(Fore.GREEN + "Session deleted successfully." + Style.RESET_ALL)
+    except Exception as e:
+        print(Fore.RED + f"Error deleting session data: {e}" + Style.RESET_ALL)
+
 # helper 
 def validate_session(id, sid) :  
     r_conn = connect_redis() # returns a redis connection object

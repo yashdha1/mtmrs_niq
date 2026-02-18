@@ -21,12 +21,7 @@ SessionLocal = sessionmaker(
 )
 
 
-def init_db():
-    from models.User import User, Session
-    from models.Media import Media, MediaTypes
-    from models.Review import Review 
-    from models.Favorite import Favorite
-
+def init_db(): 
     Base.metadata.create_all(bind=engine)
 
 def fill_media_db():  

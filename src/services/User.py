@@ -76,6 +76,7 @@ def logout(sid) :
     r_conn = connect_redis()
     try : 
         data = fetch_session_data(sid)
+        print(f"Logging out user_id: {data.get('user_id')}, username: {data.get('username')}")
         r_conn.delete(f"session:{sid}")
         if data and data.get("user_id") is not None:
             r_conn.delete(f"user:{data['user_id']}:session")
