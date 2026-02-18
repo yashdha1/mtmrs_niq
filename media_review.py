@@ -123,21 +123,22 @@ def main() :
                 elif uin == "--man" : 
                     from src.static.man import show_man_cmds
                     print(show_man_cmds()) 
-
-                if uin == "logout" :
+                elif uin == "logout" :
                     logout()
                     _APPLICATION_ = False
                     break
 
                 # all of this will go to he services: 
-                # 1. lists all thy media
-                if uin == "--list" : 
-                    print("Listing all of the media items...") 
 
+                # 1. lists all thy media
+                elif uin == "--list":
+                    from src.services.media import fetch_media
+                    fetch_media()
+                
                 # 2. review a media item with rating and comment for the current user 
                 elif uin.startswith("--review") :
                     curr = uin.split(" ")
-                    m_id = curr[1] if len(curr) > 1 else "incorrect usage"
+                    m_id = curr[1] if len(curr) > 1 else "Incorrect Usage" 
                     rating = curr[2] if len(curr) > 2 else "incorrect usage"
                     comment = " ".join(curr[3:]) if len(curr) > 3 else "incorrect usage"
                     print(f"Reviewing media item {m_id} with rating {rating} and comment: {comment}") 

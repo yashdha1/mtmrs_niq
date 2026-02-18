@@ -32,6 +32,7 @@ def put_session_data(sid, data, expiry_time=3600) :
         r_conn = connect_redis()
         session_key = f"session:{sid}"
         r_conn.setex(session_key, expiry_time, json.dumps(data))
+
         # single-session-per-user: so "already logged in" check works
         uid = data.get("user_id")
         if uid is not None:
@@ -53,15 +54,32 @@ def delete_session_data(sid, uid=None):
         print(Fore.RED + f"Error deleting session data: {e}" + Style.RESET_ALL)
 
 # helper 
-def validate_session(id, sid) :  
-    r_conn = connect_redis() # returns a redis connection object
-
-    try : 
-        session_data = r_conn.get(f"user:{id}:session:{sid}")
-        if not session_data : 
+def validate_session(uid, sid):
+    r_conn = connect_redis()
+    try: 
+        ssid = r_conn.get(f"user:{uid}:session")
+        if not ssid:
             print(Fore.RED + "Invalid or expired session. Please login again." + Style.RESET_ALL)
-            return None 
-        return json.loads(session_data) 
-    except Exception as e : 
+            return None
+
+        # type_conversion : 
+        if isinstance(ssid, bytes):
+            ssid = ssid.decode()
+
+        if ssid != sid:
+            print(Fore.RED + "Session mismatch. Please login again." + Style.RESET_ALL)
+            return None
+
+        session_data = r_conn.get(f"session:{sid}")
+
+        if not session_data:
+            print(Fore.RED + "Session expired. Please login again." + Style.RESET_ALL)
+            return None
+        if isinstance(session_data, bytes):
+            session_data = session_data.decode()
+            
+        return json.loads(session_data)
+
+    except Exception as e:
         print(Fore.RED + f"Error during session validation: {e}" + Style.RESET_ALL)
         return None

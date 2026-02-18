@@ -1,12 +1,10 @@
 # 1. login  -> create and store the session in the DB
 # 2. register -> create session and store in the DB
 # 3. review the media -> check if the session is valid and then allow the user to review the media
- 
-import json
+  
 import uuid  
 from colorama import Fore, Style 
 from colorama import Fore, Style
-from datetime import datetime, timedelta, timezone
 
 
 from src.models.User import User
