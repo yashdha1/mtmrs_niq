@@ -150,9 +150,15 @@ def main() :
                     # print(f"Reviewing media item {m_id} with rating {rating} and comment: {description}") 
                 
                 # 3. bulke mein reviews 
-                elif uin.startswith("--bulk-review") :
-                    # Must provide a csv file with all the reviews
-                    print("Bulk media items from a file...")  
+                elif uin.startswith("--bulk-review") : 
+                    from src.services.media import add_bulk_reviews
+                    curr = uin.split(" ")
+                    file_path = curr[1]
+                    if not os.path.exists(file_path):
+                        print(Fore.RED + "File not found." + Style.RESET_ALL)
+                        return None
+                    add_bulk_reviews(file_path)
+                    print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
 
                 # 4. get the media details of the media 
                 elif uin.startswith("--search") : 

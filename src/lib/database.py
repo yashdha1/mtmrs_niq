@@ -5,8 +5,6 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 
 Base = declarative_base()
 
-Base = declarative_base()
-
 DATABASE_URL = os.getenv("SQLITE_URL", "sqlite:///media_reviews.db")
 
 engine = create_engine(

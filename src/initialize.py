@@ -1,4 +1,5 @@
 from lib.database import init_db, fill_media_db
+from static.create_csv import create_reviews_csv
 
 from colorama import Fore, Style
 def starter():
@@ -14,6 +15,13 @@ def starter():
             fill_media_db()
             print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         
+        # creates Random 100 reviews
+        if input("Create 1000 random reviews csv file for operations. continue? (y/n): ").lower() != 'y':
+            print(Fore.YELLOW + "Skipping reviews creation." + Style.RESET_ALL)
+        else:
+            print("Creating reviews...", end="")
+            create_reviews_csv(1000)
+            print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         print(Fore.GREEN + "<<<<Project Setup successfull>>>>" + Style.RESET_ALL)
 
     except Exception as e:
