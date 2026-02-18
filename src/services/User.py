@@ -37,13 +37,24 @@ def login(username, password) :
     
     from src.lib.database import SessionLocal 
     from src.lib.redis_c import connect_redis 
+    from src.lib.SessionManager import SessionManager
+
 
     db = SessionLocal()
+    r_conn = connect_redis() 
     try : 
         user = db.query(User).filter(User.username == username, User.password == password).first() 
         if not user : 
             print(Fore.RED + "Invalid username or password. PLease Register" + Style.RESET_ALL)
             return None 
+        
+        # already logged in wali condition : 
+        user_session_key = f"user:{user.u_id}:session"
+        existing_sid = r_conn.get(user_session_key)
+
+        if existing_sid:
+            print(Fore.YELLOW + "User already logged in. Multiple sessions not allowed." + Style.RESET_ALL)
+            return None
          
         sid = str(uuid.uuid4())
         expiry_time= 3600  # if kept on session expires in 1 hr
@@ -55,17 +66,19 @@ def login(username, password) :
 
         put_session_data(sid, data, expiry_time)
         print(Fore.GREEN + "Login successful. Session created. WELCOME BACK : " + user.username + Style.RESET_ALL)
-        return sid # user uses this session data for all the operations : 
+        return user.u_id, sid # user uses this session data for all the operations : 
     except Exception as e : 
         print(Fore.RED + f"Error during login: {e}" + Style.RESET_ALL)
         return None
 
 def logout(sid) : 
-    from src.lib.redis_c import connect_redis
-    r_conn = connect_redis() # returns a redis connection object
-
+    from src.lib.redis_c import connect_redis, fetch_session_data
+    r_conn = connect_redis()
     try : 
+        data = fetch_session_data(sid)
         r_conn.delete(f"session:{sid}")
+        if data and data.get("user_id") is not None:
+            r_conn.delete(f"user:{data['user_id']}:session")
         print(Fore.GREEN + "Logout successful. Session deleted." + Style.RESET_ALL)
     except Exception as e : 
         print(Fore.RED + f"Error during logout: {e}" + Style.RESET_ALL)

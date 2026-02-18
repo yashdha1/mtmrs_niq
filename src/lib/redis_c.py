@@ -32,19 +32,23 @@ def put_session_data(sid, data, expiry_time=3600) :
         r_conn = connect_redis()
         session_key = f"session:{sid}"
         r_conn.setex(session_key, expiry_time, json.dumps(data))
+        # single-session-per-user: so "already logged in" check works
+        uid = data.get("user_id")
+        if uid is not None:
+            r_conn.setex(f"user:{uid}:session", expiry_time, sid)
     except Exception as e : 
         print(Fore.RED + f"Error putting session data: {e}" + Style.RESET_ALL)
 
 # helper 
-def validate_session(sid) :  
+def validate_session(id, sid) :  
     r_conn = connect_redis() # returns a redis connection object
 
     try : 
-        session_data = r_conn.get(f"session:{sid}")
+        session_data = r_conn.get(f"user:{id}:session:{sid}")
         if not session_data : 
             print(Fore.RED + "Invalid or expired session. Please login again." + Style.RESET_ALL)
             return None 
-        return json.loads(session_data)
+        return json.loads(session_data) 
     except Exception as e : 
         print(Fore.RED + f"Error during session validation: {e}" + Style.RESET_ALL)
         return None

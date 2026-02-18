@@ -11,9 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 def cmd_login(ns): 
     from src.services.User import login 
     from src.lib.SessionManager import SessionManager
-    sid = login(ns.username, ns.password)
-    if sid: 
+    result = login(ns.username, ns.password)
+    if result:
+        id, sid = result
         SessionManager.set_stored_session(sid)
+        SessionManager.set_stored_id(id)
         print(Fore.GREEN + "Session saved for this terminal. Session Created" + Style.RESET_ALL)
         return True
     else : 
@@ -27,7 +29,7 @@ def cmd_register(ns):
         print(Fore.GREEN + "User registered successfully." + Style.RESET_ALL)
 
 # decorator at the top of application :- 
-def show_banner():
+def show_banner(username: str = None):
     print(Fore.CYAN + "=" * 50 + Style.RESET_ALL)
     f = Figlet(font='slant')
     logo = f.renderText('MRCLI')
@@ -86,17 +88,22 @@ def main() :
         #  - show the reviews of the media 
         #  - allow user to logout (clear session)
 
-        print("qwertyuiop[asdfghjklxcvbnm,xcvbnm,SDFghjklerftgyhujikoldfghjkcvbnm,vbnm]")
-        print("THIS IS THE MEDIAN WALI SHIT I WANT TO SEE THE DATA : -> " + str(data))
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
             return None
-    #     while _APPLICATION_ :
-    #         show_banner()
-    #         print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
-    #         print()
-
-    # return "placeholder"
+        while _APPLICATION_ :
+            show_banner(data.get("username", "Guest"))
+            print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
+            while _APPLICATION_ : 
+                print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
+                uin = input(Fore.YELLOW + ">>>> " + Style.RESET_ALL).strip().lower() 
+                if uin == "logout" :
+                    SessionManager.delete_stored_session()
+                    _APPLICATION_ = False
+                    break 
+                print(Fore.RED + f"You entered :{uin}" + Style.RESET_ALL) 
+                
+            print()
 
 if __name__ == "__main__":
     main() 
