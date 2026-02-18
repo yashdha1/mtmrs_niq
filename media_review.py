@@ -22,7 +22,6 @@ def cmd_login(ns):
     else : 
         print(Fore.RED + "....ERROR LOGGING IN..." + Style.RESET_ALL)
         return False
-
 def cmd_register(ns): 
     from src.services.User import register 
     result = register(ns.username, ns.password)
@@ -43,9 +42,11 @@ def logout() :
     # Clear from SessionManager
     SessionManager.clear()
     
-    result = logout(user_id)
+    # changed this shit : this is unnesacary :  
+    # result = logout(user_id)
 # decorator at the top of application :- 
 def show_banner(username: str = None):
+    print()
     print(Fore.CYAN + "=" * 50 + Style.RESET_ALL)
     f = Figlet(font='slant')
     logo = f.renderText('MRCLI')
@@ -82,7 +83,7 @@ def main() :
     )
     args = parser.parse_args()
 
-    # main controllers
+    # callers 
     if args.register: 
         args.username , args.password = args.register 
         cmd_register(args)
@@ -120,8 +121,8 @@ def main() :
                 elif uin == "clear" :  
                     os.system("cls" if os.name == "nt" else "clear")
                 elif uin == "--man" : 
-                    print("manual for all the commands. ")
-                    print("Placeholder for all the commands")
+                    from src.static.man import show_man_cmds
+                    print(show_man_cmds()) 
 
                 if uin == "logout" :
                     logout()
@@ -170,13 +171,6 @@ def main() :
 
                 else : 
                     print(Fore.RED + "Unknown command. Type --man for manual." + Style.RESET_ALL)
-
-
-                
-
-                
-                
-                
             print()
 
 if __name__ == "__main__":
