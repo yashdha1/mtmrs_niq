@@ -23,3 +23,22 @@ def fetch_media():
         return None
     finally:
         db.close()
+
+
+def add_media_review(m_id, rating, description): 
+    data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
+    if not data:
+        return None
+    db = SessionLocal()
+    try:
+        from src.models.Review import Review
+        review = Review(user_id=data.get("user_id"), media_id=m_id, rating=rating, description=description)
+        db.add(review)
+        db.commit()
+        db.refresh(review)
+        print(Fore.GREEN + "Review added successfully." + Style.RESET_ALL)
+    except Exception as e:
+        print(Fore.RED + f"Error adding media review: {e}" + Style.RESET_ALL)
+    finally:
+        db.close()
+        return True 

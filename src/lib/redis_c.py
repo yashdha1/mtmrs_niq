@@ -4,7 +4,7 @@ from colorama import Fore, Style
 
 
 def connect_redis():
-    print("Connecting to Redis..." , end="")
+    # print("Connecting to Redis..." , end="")
 
     try :
         r = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
@@ -77,7 +77,7 @@ def validate_session(uid, sid):
             return None
         if isinstance(session_data, bytes):
             session_data = session_data.decode()
-            
+
         return json.loads(session_data)
 
     except Exception as e:

@@ -99,8 +99,7 @@ def main() :
         data = fetch_session_data(SessionManager.get_stored_session())
 
         # TODO : 
-        #  - show the banner 
-        #  - show the media list with pagination 
+        #  - show the top k media only wala scene
         #  - allow user to review the media 
         #  - show the reviews of the media 
         #  - allow user to logout (clear session)
@@ -134,14 +133,21 @@ def main() :
                 elif uin == "--list":
                     from src.services.media import fetch_media
                     fetch_media()
-                
-                # 2. review a media item with rating and comment for the current user 
+                # can add a simple fetching of latest n number of media only :  
+
+                # 2. review of the media by the current USER : 
                 elif uin.startswith("--review") :
                     curr = uin.split(" ")
-                    m_id = curr[1] if len(curr) > 1 else "Incorrect Usage" 
-                    rating = curr[2] if len(curr) > 2 else "incorrect usage"
-                    comment = " ".join(curr[3:]) if len(curr) > 3 else "incorrect usage"
-                    print(f"Reviewing media item {m_id} with rating {rating} and comment: {comment}") 
+                    m_id = curr[1]
+                    rating = curr[2]
+                    description = " ".join(curr[3:])
+
+                    from src.services.media import add_media_review
+                    print(f"Adding the user review..." ) 
+                    add_media_review(m_id, rating, description)
+                    print(Fore.GREEN + "Review added successfully." + Style.RESET_ALL)
+
+                    # print(f"Reviewing media item {m_id} with rating {rating} and comment: {description}") 
                 
                 # 3. bulke mein reviews 
                 elif uin.startswith("--bulk-review") :
