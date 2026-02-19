@@ -9,9 +9,9 @@ def show_man_cmds() :
     --list                                       : get all the media items available. 
     --review <media_id> <rating> <description>   : review a media item.
     --bulk-review <.csv file data>               : bulk review media items.
-    --search                                     : check if certain media item is available or not. 
+    --search <media_name_title>                  : check if certain media item is available or not. 
     --my-reviews                                 : List all of your reviews. 
-    --top-rated ""/<genre>                       : Get the top rated media items for a genre or overall.
+    --top-rated <type> <genre>                   : Get the top rated media items: type, genre.
     --recommend                                  : Get the statistically top recommended media item for you. 
     --notify <media_id>                          : Add the media item to your watchlist.
     --notify                                     : Get notified for updates on media items you have intrest in.         

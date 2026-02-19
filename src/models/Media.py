@@ -19,6 +19,9 @@ class Media(Base):
     creator = Column(String(255))
     fav = Column(Integer, default=0) # all the users are here # for notifications
     
+    # stores the aggregated res of all the reviews in this media piece like in the IMDB. 
+    rating = Column(Integer, default=0) 
+
     # Relationships
     reviews = relationship('Review', back_populates='media_rel') 
     favorites = relationship('Favorite', back_populates='media')

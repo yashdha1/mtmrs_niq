@@ -99,10 +99,12 @@ def main() :
         data = fetch_session_data(SessionManager.get_stored_session())
 
         # TODO : 
-        #  - show the top k media only wala scene
-        #  - allow user to review the media 
-        #  - show the reviews of the media 
-        #  - allow user to logout (clear session)
+        #  -> --search Continue from the search operation : 
+        #       search operation a media item also its top reviews will be fetched in a beuty ful way
+        #  -> --top-rated -> get the top rated operation wali shit.... 
+        #  -> for the recommend wali scene develop a algorith that somehow aggregated the favs and other seane 
+        #  -> notification wali scene. 
+        #  -> allow user to logout (clear session)
 
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
@@ -162,16 +164,34 @@ def main() :
 
                 # 4. get the media details of the media 
                 elif uin.startswith("--search") : 
+                    from src.services.media import search_media
                     curr = uin.split(" ")
-                    title = curr[1] if len(curr) > 1 else "incorrect usage"
-                    print(f"Getting details for media {title}...")
+
+                    # TODO : Add functionality of the viewing reviews of the media in the future:
+                    print("searching media!")
+                    search_media(" ".join(curr[1:]))
 
                 # 5. get all of my current reviews 
-                elif uin.startswith("--my-reviews") : 
+                elif uin.startswith("--my-reviews") :
+                    # print("Getting your reviews...")
+                    from src.services.reviews import fetch_my_review
                     print("Getting your reviews...")
+                    fetch_my_review()               
+                    print(Fore.GREEN + "Reviews fetched successfully." + Style.RESET_ALL)
                 
                 # 6. get the top rated from the ? 
                 elif uin.startswith("--top-rated") : 
+                    from src.services.media import get_top_rated
+                    curr = uin.split(" ")
+                    t = curr[1] 
+                    if t != "movie" and t != "show" and t != "music" : 
+                        print(Fore.RED + "Invalid type." + Style.RESET_ALL)
+                        return None
+                    genre = " ".join(curr[2:])
+
+                    # TODO : Add a rolling average wala scecne in obsidian file : 
+                    # this is incorrect I need to implement the rolling average of this thingy : for the accurate rating
+                    get_top_rated(t, genre)
                     print("Getting top rated media items...")
                 
                 # 7. get recommendation ? 
