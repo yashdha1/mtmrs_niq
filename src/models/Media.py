@@ -5,9 +5,9 @@ from src.lib.database import Base
 
 
 class MediaTypes(enum.Enum):
-    MOVIE = "movie"
-    TVSHOW = "tvshow"
-    MUSIC = "music"
+    MOVIE = "MOVIE"
+    TVSHOW = "TVSHOW"
+    MUSIC = "MUSIC"
 
 class Media(Base):
     __tablename__ = 'media'

@@ -1,5 +1,9 @@
-from lib.database import init_db, fill_media_db
-from static.create_csv import create_reviews_csv
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.lib.database import init_db, fill_media_db
+from src.static.create_csv import create_reviews_csv
 
 from colorama import Fore, Style
 def starter():
@@ -8,6 +12,7 @@ def starter():
         init_db()
         print(Fore.GREEN + "...Done." + Style.RESET_ALL)
  
+        # media entries 
         if input("Add 1000 random media entries. Do you want to continue? (y/n): ").lower() != 'y':
             print(Fore.YELLOW + "Skipping media database population." + Style.RESET_ALL)
         else:
@@ -15,7 +20,7 @@ def starter():
             fill_media_db()
             print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         
-        # creates Random 100 reviews
+        # csv idea for bulk reviews
         if input("Create 1000 random reviews csv file for operations. continue? (y/n): ").lower() != 'y':
             print(Fore.YELLOW + "Skipping reviews creation." + Style.RESET_ALL)
         else:

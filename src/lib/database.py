@@ -19,11 +19,15 @@ SessionLocal = sessionmaker(
 )
 
 
-def init_db(): 
+def init_db():
+    from src.models.Media import Media
+    from src.models.Review import Review
+    from src.models.User import User, Session
+    from src.models.Favorite import Favorite
     Base.metadata.create_all(bind=engine)
 
-def fill_media_db():  
-    from models.Media import Media, MediaTypes
+def fill_media_db():    
+    from src.models.Media import Media, MediaTypes
     from faker import Faker
 
     faker = Faker()
@@ -37,14 +41,15 @@ def fill_media_db():
     try:
         if session.query(Media).first() is not None:
             return
-    
+        print("Adding random data")
         # add random data
         for _ in range(1000):
             media_type = random.choice([MediaTypes.MOVIE, MediaTypes.TVSHOW, MediaTypes.MUSIC])
 
+            rate = (random.randint(40, 101)) / 10  
             if media_type == MediaTypes.MOVIE:
                 title = faker.catch_phrase()
-                genre = random.choice(movie_genres)
+                genre = random.choice(movie_genres).upper()
                 creator = faker.name()  # Director
                 media_type = MediaTypes.MOVIE
 
@@ -65,7 +70,8 @@ def fill_media_db():
                     title=title,
                     media_type=media_type,
                     genre=genre,
-                    creator=creator
+                    creator=creator,
+                    rating=rate
                 )
             )
         session.bulk_save_objects(media_objects)

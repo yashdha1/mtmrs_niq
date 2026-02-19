@@ -2,8 +2,10 @@ from src.lib.database import SessionLocal
 from src.lib.redis_c import validate_session
 from src.lib.SessionManager import SessionManager
 from src.models.Media import Media
+from src.models.Review import Review
 from colorama import Fore, Style
 from src.lib.pretty_table import render_pretty_table
+from sqlalchemy import func
 
 
 def fetch_media():
@@ -32,7 +34,46 @@ def fetch_media():
     finally:
         db.close()
 
+# ###########################################
+def helper(curr_rating, media_id, db=None):
+    """
+    Update Media.rating for one new review.
+    Formula: new_avg = (old_avg * old_count + new_rating) / (old_count + 1).
+    If db is passed, reuse it (caller commits/closes). Otherwise open/close here.
+    """
+    own_session = db is None
+    if own_session:
+        db = SessionLocal()
+    try:
+        curr_rating = float(curr_rating)
+        total = db.query(Review).filter(Review.media_id == media_id).count()
+        if total == 0:
+            new_rating = curr_rating
+        else:
+            curr_media_rating = (
+                db.query(Media.rating).filter(Media.media_id == media_id).scalar()
+            )
+            new_rating = round(
+                (curr_media_rating * total + curr_rating) / (total + 1)
+            )
+        db.query(Media).filter(Media.media_id == media_id).update(
+            {"rating": new_rating}, synchronize_session=False
+        )
+        if own_session:
+            db.commit()
+        return new_rating
+    except Exception as e:
+        if own_session:
+            db.rollback()
+        print(Fore.RED + f"Error updating rating: {e}" + Style.RESET_ALL)
+        return None
+    finally:
+        if own_session:
+            db.close()
+# ###########################################
 
+
+# adding single review
 def add_media_review(m_id, rating, description):
     data = validate_session(
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
@@ -43,6 +84,8 @@ def add_media_review(m_id, rating, description):
     try:
         from src.models.Review import Review
 
+        # prev was too slow : 
+        helper(rating, m_id, db=db)
         review = Review(
             user_id=data.get("user_id"),
             media_id=m_id,
@@ -68,36 +111,70 @@ def add_bulk_reviews(file_path):
         return None
 
     import csv
-
     db = SessionLocal()
     usrid = data.get("user_id")
 
     try:
-        from src.models.Review import Review
-
         with open(file_path, "r") as file:
-            reader = csv.reader(file)
-            reviews = []  # store for all the objects
-            cnt = 0
-            for row in reader:
-                cnt += 1
-                review = Review(
-                    user_id=usrid, media_id=row[0], rating=row[1], description=row[2]
-                )
-                reviews.append(review)
+            rows = list(csv.reader(file))
+        if not rows:
+            print(Fore.YELLOW + "No rows in file." + Style.RESET_ALL)
+            return None
+            
+        # if rows[0][0].strip().lower() in ("m_id", "media_id", "mid") or not rows[0][0].strip().isdigit():
+        #     rows = rows[1:]
+        if not rows:
+            print(Fore.YELLOW + "No data rows in file." + Style.RESET_ALL)
+            return None
 
-            db.bulk_save_objects(reviews)
-            db.commit()
-            print(
-                Fore.GREEN
-                + f"Reviews added successfully. {cnt} reviews added."
-                + Style.RESET_ALL
+        reviews = []
+        by_media = {}
+        for row in rows:
+            try:
+                mid, rating = int(row[0]), int(row[1])
+            except (ValueError, IndexError):
+                continue  # skip bad rows
+            desc = row[2] if len(row) > 2 else ""
+
+
+            # TODO : removing the genre wali field. 
+            reviews.append(
+                Review(user_id=usrid, media_id=mid, rating=rating, description=desc)
             )
-            return True
+            by_media.setdefault(mid, []).append((rating, desc))
+        media_ids = list(by_media.keys())
+        current_ratings = {
+            m.media_id: (m.rating or 0)
+            for m in db.query(Media).filter(Media.media_id.in_(media_ids)).all()
+        }
+        counts = dict(
+            db.query(Review.media_id, func.count(Review.reviewid))
+            .filter(Review.media_id.in_(media_ids))
+            .group_by(Review.media_id)
+            .all()
+        )
+        db.bulk_save_objects(reviews)
+        db.flush()
+        for mid in media_ids:
+            old_rating = current_ratings.get(mid, 0)
+            old_count = counts.get(mid, 0)
+            new_ratings = [r for r, _ in by_media[mid]]  # already ints
+            n = len(new_ratings)
+            total_sum = old_rating * old_count + sum(new_ratings)
+            new_count = old_count + n
+            new_rating = round(total_sum / new_count) if new_count else 0
+            db.query(Media).filter(Media.media_id == mid).update(
+                {"rating": new_rating}, synchronize_session=False
+            )
+        db.commit()
+        print(Fore.GREEN + f"Reviews added successfully. {len(reviews)} reviews added." + Style.RESET_ALL)
+        return True
     except Exception as e:
+        db.rollback()
         print(Fore.RED + f"Error adding bulk reviews: {e}" + Style.RESET_ALL)
         return None
-
+    finally:
+        db.close()
 
 def search_media(title):
     data = validate_session(
@@ -119,7 +196,6 @@ def search_media(title):
         print(Fore.RED + f"Error searching media: {e}" + Style.RESET_ALL)
         return None
 
-
 def get_top_rated(t, genre, limit=10):
     # default top 10 rated can take from user tho
     data = validate_session(
@@ -129,11 +205,12 @@ def get_top_rated(t, genre, limit=10):
         print("Invalid session ")
         return None
     db = SessionLocal()
-    t = t.upper()
+    tt = t.upper()
+    g = genre.upper()
     try:
         media = (
             db.query(Media)
-            .filter(Media.media_type == t, Media.genre == genre)
+            .filter(Media.media_type == tt, Media.genre == g)
             .order_by(Media.rating.desc())
             .limit(limit)
             .all()
@@ -141,7 +218,7 @@ def get_top_rated(t, genre, limit=10):
         if not media:
             print(Fore.YELLOW + "No media found." + Style.RESET_ALL)
             return None
-        print(f"Now displaying the top rated {type} media in the {genre} genre.")
+        print(f"Now displaying the top rated {tt} media in the {g} genre.")
         render_pretty_table(media, title="Top Rated Media")
         return True
     except Exception as e:

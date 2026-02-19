@@ -156,11 +156,12 @@ def main() :
                     from src.services.media import add_bulk_reviews
                     curr = uin.split(" ")
                     file_path = curr[1]
+                    print(file_path)
                     if not os.path.exists(file_path):
                         print(Fore.RED + "File not found." + Style.RESET_ALL)
-                        return None
-                    add_bulk_reviews(file_path)
-                    print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
+                    else : 
+                        add_bulk_reviews(file_path)
+                        print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
 
                 # 4. get the media details of the media 
                 elif uin.startswith("--search") : 
@@ -184,13 +185,12 @@ def main() :
                     from src.services.media import get_top_rated
                     curr = uin.split(" ")
                     t = curr[1] 
-                    if t != "movie" and t != "show" and t != "music" : 
+                    if t != "movie" and t != "tvshow" and t != "music" : 
                         print(Fore.RED + "Invalid type." + Style.RESET_ALL)
                         return None
                     genre = " ".join(curr[2:])
 
-                    # TODO : Add a rolling average wala scecne in obsidian file : 
-                    # this is incorrect I need to implement the rolling average of this thingy : for the accurate rating
+                    # TODO : Add redis caching here 
                     get_top_rated(t, genre)
                     print("Getting top rated media items...")
                 
