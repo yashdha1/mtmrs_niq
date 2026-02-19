@@ -181,7 +181,7 @@ def main() :
                     fetch_my_review()               
                     print(Fore.GREEN + "Reviews fetched successfully." + Style.RESET_ALL)
                 
-                # 6. get the top rated from the ? 
+                # 6. get the top rated from the ? needs the redis cache cause common...
                 elif uin.startswith("--top-rated") : 
                     from src.services.media import get_top_rated
                     curr = uin.split(" ")
@@ -207,11 +207,24 @@ def main() :
                     get_fav()
                     print("list of all the favs for the curr user. ")
                 
-                # 8. get recommendation ? 
-                elif uin.startswith("--recommend") : 
+                # 8. get recommendation
+                elif uin.startswith("--recommend"):
+                    from src.services.fav import recommend
+                    curr = uin.split()
+                    if len(curr) < 1:
+                        print(Fore.YELLOW + "Use the --man for usees instruction." + Style.RESET_ALL)
+                    
+                    t = curr[1].lower()
+                    if t not in ("movie", "tvshow", "music"):
+                        print(Fore.RED + "Invalid type. Use movie, tvshow, or music." + Style.RESET_ALL)
+                    
                     print("Getting media recommendations for you...")
-                
-                # 8. get notified 
+                    result = recommend(t)
+                    if result:
+                        from src.lib.pretty_table import render_pretty_table
+                        render_pretty_table([result], title="Recommended for you")
+            
+                # 9. get notified 
                 elif uin.startswith("--notify") : 
                     print("Setting up notifications for media updates...")
 

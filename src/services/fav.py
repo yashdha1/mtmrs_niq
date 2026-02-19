@@ -44,15 +44,85 @@ def get_fav() :
         db.close()  
 
 
-def recommend(type) : 
+def recommend(m_t):
+    """
+        Algorithm for fetching the media :-> 
+            1. get top 3 user's favorite genre by count. 
+            2. For each of those genres, fetch top 10 media by Media.rating and Media.fav.
+            3. Exclude media the user has already favorited (no repeats).
+            4. Return one random item from that candidate list.
+            Uses: Favorite.user_id, Favorite.media_id; Media.genre, Media.media_type, Media.rating, Media.fav.
+    """
     data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
-    if not data : 
+    if not data:
         print("Session not validated.")
-        return None 
-    
-    # PLAN : TODO : 
-    # 1. fav genre 
-    # 2. genre ke top media laao like for like 5 genre 10 media each : 
-    # 3. now out intersect the list jo user nein nahi dekha hai  :
-    # 4. Make a list of this intersection and then return a random from this.
-     
+        return None
+
+    user_id = SessionManager.get_stored_id()
+    db = SessionLocal()
+
+    from src.models.Favorite import Favorite
+    from src.models.Media import Media
+    from sqlalchemy import func, desc
+    import random 
+
+    m_type = m_t.upper()
+
+    try:
+        # a. get top 3 genre for this type from user's favorites
+        genre_top = (
+            db.query(Media.genre, func.count(Media.genre).label("genre_count"))
+            .join(Favorite, Favorite.media_id == Media.media_id)
+            .filter(
+                Favorite.user_id == user_id,
+                Media.media_type == m_type
+            )
+            .group_by(Media.genre)
+            .order_by(desc("genre_count"))
+            .limit(3)
+            .all()
+        )
+        if not genre_top:
+            print("No favorite items found. Add favorites to get recommendations started!")
+            return None
+
+        top_genres = [g[0] for g in genre_top]
+
+        # b. get top 10 media in each of those genres (by rating, then fav count)
+        genre_media = []
+        for genre in top_genres:
+            media_list = (
+                db.query(Media)
+                .filter(
+                    Media.genre == genre,
+                    Media.media_type == m_type
+                )
+                .order_by(desc(Media.rating), desc(Media.fav))
+                .limit(10)
+                .all()
+            )
+            genre_media.extend(media_list)
+
+        if not genre_media:
+            return None
+
+        # c. exclude media user has already favorited
+        user_fav_ids = {
+            fav.media_id for fav in db.query(Favorite)
+            .filter(Favorite.user_id == user_id)
+            .all()
+        }
+
+        fil = [
+            media for media in genre_media
+            if media.media_id not in user_fav_ids
+        ]
+        if not fil:
+            print("intersection is empty rn add more fav for recommendations...")
+            return None
+        return random.choice(fil)
+    except Exception as e:
+        print(Fore.RED + f"Error getting RECOMMENDATION :{e}" + Style.RESET_ALL)
+        return None
+    finally:
+        db.close()
