@@ -1,4 +1,5 @@
 import argparse as ap 
+from operator import ifloordiv
 import os
 import sys  
 from pathlib import Path
@@ -63,7 +64,7 @@ def show_banner(username: str = None):
 
 
 def main() : 
-    _APPLICATION_ = False 
+    __APPLICATION__ = False 
     # create a parser 
     parser = ap.ArgumentParser(
         prog="media_review.py",
@@ -89,10 +90,10 @@ def main() :
         cmd_register(args)
     else : 
         args.username , args.password = args.login 
-        _APPLICATION_ = cmd_login(args)
+        __APPLICATION__ = cmd_login(args)
     
 
-    if _APPLICATION_ : 
+    if __APPLICATION__ : 
         from src.lib.redis_c import fetch_session_data
         from src.lib.SessionManager import SessionManager
 
@@ -109,11 +110,11 @@ def main() :
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
             return None
-        while _APPLICATION_ :
+        if __APPLICATION__ :
             show_banner(data.get("username", "Guest"))
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
-            while _APPLICATION_ : 
+            while __APPLICATION__ : 
                 uin = input(Fore.YELLOW + ">>> " + Style.RESET_ALL).strip().lower()
                 
                 # fun :
@@ -126,7 +127,7 @@ def main() :
                     print(show_man_cmds()) 
                 elif uin == "logout" :
                     logout()
-                    _APPLICATION_ = False
+                    __APPLICATION__ = False
                     break
 
                 # all of this will go to he services: 
@@ -194,7 +195,19 @@ def main() :
                     get_top_rated(t, genre)
                     print("Getting top rated media items...")
                 
-                # 7. get recommendation ? 
+                # 7. fav operations 
+                elif uin.startswith("--fav-a") : 
+                    curr = uin.split(" ")
+                    m_id = curr[1]
+                    from src.services.fav import add_fav
+                    add_fav(m_id)
+                    print("Added media to the favorites.") 
+                elif uin == "--fav-g" : 
+                    from src.services.fav import get_fav
+                    get_fav()
+                    print("list of all the favs for the curr user. ")
+                
+                # 8. get recommendation ? 
                 elif uin.startswith("--recommend") : 
                     print("Getting media recommendations for you...")
                 

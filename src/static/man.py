@@ -12,7 +12,8 @@ def show_man_cmds() :
     --search <media_name_title>                  : check if certain media item is available or not. 
     --my-reviews                                 : List all of your reviews. 
     --top-rated <type> <genre>                   : Get the top rated media items: type, genre.
-    --recommend                                  : Get the statistically top recommended media item for you. 
-    --notify <media_id>                          : Add the media item to your watchlist.
-    --notify                                     : Get notified for updates on media items you have intrest in.         
+    --fav-a <media_id>                           : Add a media item to your favorites.
+    --fav-g                                      : Get your favorite media items.
+    --recommend <type>                           : Get the statistically top recommended media item for you.
+    --notify                                     : Get notified for updates on media items you have intrest in. [statistics]         
 """

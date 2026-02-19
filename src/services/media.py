@@ -72,7 +72,6 @@ def helper(curr_rating, media_id, db=None):
             db.close()
 # ###########################################
 
-
 # adding single review
 def add_media_review(m_id, rating, description):
     data = validate_session(
