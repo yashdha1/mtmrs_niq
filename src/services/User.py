@@ -10,6 +10,7 @@ from colorama import Fore, Style
 from src.models.User import User
 from src.models.User import Session
 from src.lib.redis_c import put_session_data
+import bcrypt 
 
 def register(username, password) : 
     
@@ -20,7 +21,8 @@ def register(username, password) :
         if user :
             print("Username already exists.")
             return None 
-        user = User(username=username, password=password)
+        h_pass = bcrypt.hashpw(password, bcrypt.gensalt())
+        user = User(username=username, password=h_pass)
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -37,12 +39,14 @@ def login(username, password) :
     from src.lib.redis_c import connect_redis 
     from src.lib.SessionManager import SessionManager
 
-
     db = SessionLocal()
     r_conn = connect_redis() 
     try : 
-        user = db.query(User).filter(User.username == username, User.password == password).first() 
-        if not user : 
+        user = db.query(User).filter(User.username == username).first() 
+        if not user or not bcrypt.checkpw(
+            password.encode("utf-8"),
+            user.password if isinstance(user.password, bytes) else user.password.encode("latin-1"),
+        ):
             print(Fore.RED + "Invalid username or password. PLease Register" + Style.RESET_ALL)
             return None 
         

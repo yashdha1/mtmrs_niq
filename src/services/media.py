@@ -141,7 +141,7 @@ def add_bulk_reviews(file_path):
             desc = row[2] if len(row) > 2 else ""
 
 
-            # TODO : removing the genre wali field. 
+            # TODO : removing the genre wali field.
             reviews.append(
                 Review(user_id=usrid, media_id=mid, rating=rating, description=desc)
             )
