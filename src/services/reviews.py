@@ -5,7 +5,6 @@ from src.lib.SessionManager import SessionManager
 from src.models.Review import Review
 from sqlalchemy.orm import joinedload
 from colorama import Fore, Style
-from prettytable import PrettyTable
  
 def fetch_my_review():
     data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
@@ -42,25 +41,8 @@ def fetch_my_review():
             })
         
         print("fetched and now beautifying them...")
- 
-        table = PrettyTable()
-        table.field_names = list(table_data[0].keys())
-        for row in table_data:
-            table.add_row([row[k] for k in table.field_names])
-        pretty_table.render_pretty_table(table, title="My Reviews")
+        pretty_table.render_pretty_table(table_data, title="My Reviews")
         return True
-
-        # this not works? WHY? doshte? 
-    #     try : 
-    #         render_pretty_table(table, title="My Reviews")
-    #     except Exception as e : 
-    #         print(Fore.RED + f"Error beautifying reviews: {e}" + Style.RESET_ALL)
-    #         return None
-    #     return True
-
-    #     except Exception as e:
-    #     print(Fore.RED + f"Error fetching reviews: {e}" + Style.RESET_ALL)
-    #     return None
 
     except Exception as e:
         print(Fore.RED + f"Error fetching reviews: {e}" + Style.RESET_ALL)
