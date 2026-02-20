@@ -15,7 +15,7 @@ only after login : ->
 
 see the manual all the operations of the USER :->  
     ```
-        --man {returns all the available commands} 
+        --man {returns all the available commands}
     ```
 
 Make sure to logout when exiting the session. Else the redis user login will not be deleted...? in the FIXEX

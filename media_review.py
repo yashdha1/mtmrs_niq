@@ -117,7 +117,7 @@ def main() :
                 # checking notification in each of the iteration :
                 ntf_list = check_notifications(data.get("user_id"))
                 save_notification_locally(ntf_list)
-                # if found delete the notification: 
+                # del from the rediss : 
                 clear_notifications(data.get("user_id"))
 
                 uin = input(Fore.YELLOW + ">>> " + Style.RESET_ALL).strip().lower()
@@ -232,12 +232,16 @@ def main() :
                 # 9. get notified 
                 elif uin.startswith("--notify") :  
                     from src.lib.NotificationManager import NotificationManager
+                    from src.services.reviews import fetch_review_byid
+
                     lis = NotificationManager.get_notifications()
                     if lis is None : 
                         print(Fore.YELLOW + "No new notification received!" + Style.RESET_ALL)
                         continue
-                    for l in lis : 
-                        print(l)
+                    if len(lis) == 0 :
+                        print(Fore.YELLOW + "No new notification received!" + Style.RESET_ALL)
+                        continue
+                    fetch_review_byid(lis)
                     NotificationManager.clear_ntf_list()
                     print(".NOTIFCATION.Notifications cleared.")
                     print("Notifications cleared.")
