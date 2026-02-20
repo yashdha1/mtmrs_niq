@@ -91,9 +91,14 @@ def add_media_review(m_id, rating, description):
             rating=rating,
             description=description,
         )
+
+        # cache for the notification 
+        
         db.add(review)
         db.commit()
         db.refresh(review)
+        from src.lib.notify import notify_users_review
+        notify_users_review(db, m_id, review.reviewid)
         print(Fore.GREEN + "Review added successfully." + Style.RESET_ALL)
     except Exception as e:
         print(Fore.RED + f"Error adding media review: {e}" + Style.RESET_ALL)
@@ -197,26 +202,42 @@ def search_media(title):
 
 def get_top_rated(t, genre, limit=10):
     # default top 10 rated can take from user tho
+    from src.lib.cache import check_in_cache, upload_cache
+    
     data = validate_session(
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
     )
     if data is None:
         print("Invalid session ")
         return None
+    
     db = SessionLocal()
     tt = t.upper()
     g = genre.upper()
     try:
-        media = (
-            db.query(Media)
-            .filter(Media.media_type == tt, Media.genre == g)
-            .order_by(Media.rating.desc())
-            .limit(limit)
-            .all()
-        )
-        if not media:
-            print(Fore.YELLOW + "No media found." + Style.RESET_ALL)
-            return None
+        print("1")
+        media = check_in_cache(tt, g)
+        if media is not None:
+            render_pretty_table(media, title="Top Rated Media")
+            return True
+        else : 
+            
+            print("2")
+            media = (
+                db.query(Media)
+                .filter(Media.media_type == tt, Media.genre == g)
+                .order_by(Media.rating.desc())
+                .limit(limit)
+                .all()
+            )
+            if not media:
+                print(Fore.YELLOW + "No media found." + Style.RESET_ALL)
+                return None
+            
+            print("3")
+            upload_cache(tt, g, media) # upload to the cache :-> 
+            print("Top Rated are cached")
+
         print(f"Now displaying the top rated {tt} media in the {g} genre.")
         render_pretty_table(media, title="Top Rated Media")
         return True

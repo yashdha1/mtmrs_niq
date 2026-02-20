@@ -47,11 +47,10 @@ def get_fav() :
 def recommend(m_t):
     """
         Algorithm for fetching the media :-> 
-            1. get top 3 user's favorite genre by count. 
-            2. For each of those genres, fetch top 10 media by Media.rating and Media.fav.
-            3. Exclude media the user has already favorited (no repeats).
-            4. Return one random item from that candidate list.
-            Uses: Favorite.user_id, Favorite.media_id; Media.genre, Media.media_type, Media.rating, Media.fav.
+            1. get top 3 fav genre by cnt. 
+            2. For each of those genres, fetch top 10 mmedia wal ishit.
+            3. Exclude media the user has already favorited.
+            4. Return one random item from that candidate list. 
     """
     data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
     if not data:

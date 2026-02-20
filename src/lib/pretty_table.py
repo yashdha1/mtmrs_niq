@@ -26,12 +26,19 @@ def render_pretty_table(obj, columns=None, title=None):
         return
 
     table = PrettyTable()
+    is_dict_row = isinstance(obj[0], dict)
 
     if columns is None:
-        mapper = inspect(obj[0]).mapper
-        columns = [c.key for c in mapper.columns]
- 
-    display_config = MEDIA_DISPLAY if all(hasattr(obj[0], k) for k in MEDIA_DISPLAY) else {}
+        if is_dict_row:
+            columns = list(obj[0].keys())
+        else:
+            mapper = inspect(obj[0]).mapper
+            columns = [c.key for c in mapper.columns]
+
+    display_config = MEDIA_DISPLAY if (
+        (is_dict_row and all(k in (obj[0] or {}) for k in MEDIA_DISPLAY))
+        or (not is_dict_row and all(hasattr(obj[0], k) for k in MEDIA_DISPLAY))
+    ) else {}
     field_names = []
     alignments = {}
     for col in columns:
@@ -48,7 +55,10 @@ def render_pretty_table(obj, columns=None, title=None):
         table.align[fn] = alignments.get(fn, "l")
 
     for row_obj in obj:
-        row = [_cell_value(row_obj, col) for col in columns]
+        if is_dict_row:
+            row = [row_obj.get(col, "") for col in columns]
+        else:
+            row = [_cell_value(row_obj, col) for col in columns]
         table.add_row(row)
 
     table.border = True

@@ -96,16 +96,14 @@ def main() :
     if __APPLICATION__ : 
         from src.lib.redis_c import fetch_session_data
         from src.lib.SessionManager import SessionManager
+        from src.lib.notify import check_notifications, save_notification_locally, clear_notifications
 
         data = fetch_session_data(SessionManager.get_stored_session())
 
         # TODO : 
-        #  -> --search Continue from the search operation : 
-        #       search operation a media item also its top reviews will be fetched in a beuty ful way
-        #  -> --top-rated -> get the top rated operation wali shit.... 
-        #  -> for the recommend wali scene develop a algorith that somehow aggregated the favs and other seane 
-        #  -> notification wali scene. 
-        #  -> allow user to logout (clear session)
+        #  -> Top rated will be cached : for better usages:-> 
+        #   for the notification pattern   
+        #  -> notification wali scene : 
 
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
@@ -115,6 +113,13 @@ def main() :
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
             while __APPLICATION__ : 
+
+                # checking notification in each of the iteration :
+                ntf_list = check_notifications(data.get("user_id"))
+                save_notification_locally(ntf_list)
+                # if found delete the notification: 
+                clear_notifications(data.get("user_id"))
+
                 uin = input(Fore.YELLOW + ">>> " + Style.RESET_ALL).strip().lower()
                 
                 # fun :
@@ -225,9 +230,19 @@ def main() :
                         render_pretty_table([result], title="Recommended for you")
             
                 # 9. get notified 
-                elif uin.startswith("--notify") : 
-                    print("Setting up notifications for media updates...")
-
+                elif uin.startswith("--notify") :  
+                    from src.lib.NotificationManager import NotificationManager
+                    lis = NotificationManager.get_notifications()
+                    print("1")
+                    if lis is None : 
+                        print(Fore.YELLOW + "No new notification received!" + Style.RESET_ALL)
+                        continue
+                    print("2")
+                    for l in lis : 
+                        print(l)
+                    NotificationManager.clear_ntf_list()
+                    print(".NOTIFCATION.Notifications cleared.")
+                    print("Notifications cleared.")
                 else : 
                     print(Fore.RED + "Unknown command. Type --man for manual." + Style.RESET_ALL)
             print()
