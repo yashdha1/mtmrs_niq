@@ -158,6 +158,7 @@ def main() :
                     # print(f"Reviewing media item {m_id} with rating {rating} and comment: {description}") 
                 
                 # 3. bulke mein reviews 
+                # threaded 
                 elif uin.startswith("--bulk-review-t"):
                     from src.services.media import add_bulk_reviews_threaded
                     curr = uin.split()
@@ -168,6 +169,7 @@ def main() :
                     else:
                         add_bulk_reviews_threaded(file_path, num_threads=num_threads)
                         print(Fore.GREEN + "Bulk reviews (threaded) done." + Style.RESET_ALL)
+                # single threaded
                 elif uin.startswith("--bulk-review"):
                     from src.services.media import add_bulk_reviews
                     curr = uin.split(" ")
