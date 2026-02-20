@@ -25,7 +25,7 @@ def starter():
             print(Fore.YELLOW + "Skipping reviews creation." + Style.RESET_ALL)
         else:
             print("Creating reviews...", end="")
-            create_reviews_csv(1000)
+            create_reviews_csv(200000)
             print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         print(Fore.GREEN + "<<<<Project Setup successfull>>>>" + Style.RESET_ALL)
 

@@ -53,7 +53,7 @@ def create_reviews_csv(n):
         
         # Generate n entries
         for review_id in range(1, n+1):
-            m_id = random.randint(1, 499)
+            m_id = random.randint(1, 999)
             rating = random.randint(4, 10)
             comment = random.choice(all_comments)
             

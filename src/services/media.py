@@ -1,3 +1,6 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 from src.lib.database import SessionLocal
 from src.lib.redis_c import validate_session
 from src.lib.SessionManager import SessionManager
@@ -131,6 +134,7 @@ def add_bulk_reviews(file_path):
             print(Fore.YELLOW + "No data rows in file." + Style.RESET_ALL)
             return None
 
+        st = time.perf_counter()
         reviews = []
         by_media = {}
         for row in rows:
@@ -171,7 +175,9 @@ def add_bulk_reviews(file_path):
                 {"rating": new_rating}, synchronize_session=False
             )
         db.commit()
+        ed = time.perf_counter()
         print(Fore.GREEN + f"Reviews added successfully. {len(reviews)} reviews added." + Style.RESET_ALL)
+        print(Fore.CYAN + f"[add_bulk_reviews] st-ed time: {ed - st:.3f}s" + Style.RESET_ALL)
         return True
     except Exception as e:
         db.rollback()
@@ -179,6 +185,122 @@ def add_bulk_reviews(file_path):
         return None
     finally:
         db.close()
+
+
+def _process_chunk(chunk_rows, user_id):
+    """
+    Process one chunk of bulk reviews in a dedicated DB session (for use in worker threads).
+    chunk_rows: list of (mid, rating, desc) tuples.
+    """
+    if not chunk_rows:
+        return
+    db = SessionLocal()
+    try:
+        reviews = []
+        by_media = {}
+        for mid, rating, desc in chunk_rows:
+            reviews.append(
+                Review(user_id=user_id, media_id=mid, rating=rating, description=desc)
+            )
+            by_media.setdefault(mid, []).append((rating, desc))
+        media_ids = list(by_media.keys())
+        current_ratings = {
+            m.media_id: (m.rating or 0)
+            for m in db.query(Media).filter(Media.media_id.in_(media_ids)).all()
+        }
+        counts = dict(
+            db.query(Review.media_id, func.count(Review.reviewid))
+            .filter(Review.media_id.in_(media_ids))
+            .group_by(Review.media_id)
+            .all()
+        )
+        db.bulk_save_objects(reviews)
+        db.flush()
+        for mid in media_ids:
+            old_rating = current_ratings.get(mid, 0)
+            old_count = counts.get(mid, 0)
+            new_ratings = [r for r, _ in by_media[mid]]
+            n = len(new_ratings)
+            total_sum = old_rating * old_count + sum(new_ratings)
+            new_count = old_count + n
+            new_rating = round(total_sum / new_count) if new_count else 0
+            db.query(Media).filter(Media.media_id == mid).update(
+                {"rating": new_rating}, synchronize_session=False
+            )
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def add_bulk_reviews_threaded(file_path, num_threads=4):
+    """
+    Bulk review offloaded to child threads: chunks rows, processes each chunk in a
+    worker (same logic as add_bulk_reviews per chunk), then invalidates cache.
+    Includes st-ed timer to compare with add_bulk_reviews.
+    """
+    data = validate_session(
+        SessionManager.get_stored_id(), SessionManager.get_stored_session()
+    )
+    if not data:
+        return None
+
+    import csv
+    from src.lib.cache import delete_pattern
+
+    try:
+        with open(file_path, "r") as file:
+            raw_rows = list(csv.reader(file))
+        if not raw_rows:
+            print(Fore.YELLOW + "No rows in file." + Style.RESET_ALL)
+            return None
+
+        rows = []
+        for row in raw_rows:
+            try:
+                mid, rating = int(row[0]), int(row[1])
+            except (ValueError, IndexError):
+                continue
+            desc = row[2] if len(row) > 2 else ""
+            rows.append((mid, rating, desc))
+        if not rows:
+            print(Fore.YELLOW + "No data rows in file." + Style.RESET_ALL)
+            return None
+
+        num_threads = min(num_threads, len(rows)) or 1
+        chunk_size = len(rows) // num_threads
+        remainder = len(rows) % num_threads
+        chunks = []
+        start = 0
+        for i in range(num_threads):
+            end = start + chunk_size + (1 if i < remainder else 0)
+            if start < end:
+                chunks.append(rows[start:end])
+            start = end
+
+        st = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=num_threads) as executor:
+            futures = []
+            for i, chunk in enumerate(chunks, 1):
+                futures.append(
+                    executor.submit(_process_chunk, chunk, data.get("user_id"))
+                )
+            for f in futures:
+                f.result()
+
+        delete_pattern("recommend:*")
+        delete_pattern("media:list:*")
+
+        ed = time.perf_counter()
+        print(Fore.GREEN + f"Bulk review done - {len(rows)} reviews processed." + Style.RESET_ALL)
+        print(Fore.CYAN + f"[add_bulk_reviews_threaded] st-ed time: {ed - st:.3f}s" + Style.RESET_ALL)
+        return True
+    except Exception as e:
+        print(Fore.RED + f"Error in bulk review (threaded): {e}" + Style.RESET_ALL)
+        return None
+
 
 def search_media(title):
     data = validate_session(

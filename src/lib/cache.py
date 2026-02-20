@@ -11,7 +11,7 @@ def upload_cache(t, genre, data) :
     genre = genre.upper()
     try: 
         r = _connect_cache()
-        # deleted after 30 mins ->  
+        # deleted after 10 minute ->  
         serialised = json.dumps([media_to_dict(m) for m in data])
         r.set(f"{t}:{genre}", serialised, ex=600) 
         return True
@@ -24,10 +24,12 @@ def check_in_cache(t, genre):
     genre = genre.upper()
     try: 
         r = _connect_cache()
-        data = r.get(f"{t}:{genre}")  # e.g. "MOVIE:HORROR"
+        data = r.get(f"{t}:{genre}")  # music : <genre_>
         if data :
             print(Fore.GREEN+"Cache Hit!"+Style.RESET_ALL)
-            data = data.decode("utf-8") # conv bin to string 
+            # conversion wali condition : -> 
+            if isinstance(data, bytes):
+                data = data.decode("utf-8")
             deserialised = json.loads(data)
 
             # updating 
@@ -37,9 +39,25 @@ def check_in_cache(t, genre):
         print("Fresh Data Need to be fetched...")
         return None
     
-    except Exception as e: 
-        print("Fresh Data " + e)
+    except Exception as e:
+        print(Fore.YELLOW + f"Fresh Data (cache miss/error): {e}" + Style.RESET_ALL)
         return None
+
+def delete_pattern(pattern):
+    """Delete all Redis keys matching pattern (e.g. 'recommend:*', 'media:list:*')."""
+    try:
+        r = _connect_cache()
+        if not r:
+            return False
+        deleted = 0
+        for key in r.scan_iter(match=pattern):
+            r.delete(key)
+            deleted += 1
+        return True
+    except Exception as e:
+        print(Fore.RED + f"Failed to delete pattern {pattern}: {e}" + Style.RESET_ALL)
+        return False
+
 
 def media_to_dict(media):
     """Convert a Media ORM object to a JSON-serializable dict (e.g. for Redis)."""

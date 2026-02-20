@@ -158,14 +158,24 @@ def main() :
                     # print(f"Reviewing media item {m_id} with rating {rating} and comment: {description}") 
                 
                 # 3. bulke mein reviews 
-                elif uin.startswith("--bulk-review") : 
+                elif uin.startswith("--bulk-review-t"):
+                    from src.services.media import add_bulk_reviews_threaded
+                    curr = uin.split()
+                    file_path = curr[1] if len(curr) > 1 else ""
+                    num_threads = int(curr[2]) if len(curr) > 2 else 4
+                    if not file_path or not os.path.exists(file_path):
+                        print(Fore.RED + "File not found." + Style.RESET_ALL)
+                    else:
+                        add_bulk_reviews_threaded(file_path, num_threads=num_threads)
+                        print(Fore.GREEN + "Bulk reviews (threaded) done." + Style.RESET_ALL)
+                elif uin.startswith("--bulk-review"):
                     from src.services.media import add_bulk_reviews
                     curr = uin.split(" ")
                     file_path = curr[1]
                     print(file_path)
                     if not os.path.exists(file_path):
                         print(Fore.RED + "File not found." + Style.RESET_ALL)
-                    else : 
+                    else:
                         add_bulk_reviews(file_path)
                         print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
 
