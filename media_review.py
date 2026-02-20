@@ -233,11 +233,9 @@ def main() :
                 elif uin.startswith("--notify") :  
                     from src.lib.NotificationManager import NotificationManager
                     lis = NotificationManager.get_notifications()
-                    print("1")
                     if lis is None : 
                         print(Fore.YELLOW + "No new notification received!" + Style.RESET_ALL)
                         continue
-                    print("2")
                     for l in lis : 
                         print(l)
                     NotificationManager.clear_ntf_list()
