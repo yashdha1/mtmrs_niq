@@ -21,8 +21,11 @@ def register(username, password) :
         if user :
             print("Username already exists.")
             return None 
-        h_pass = bcrypt.hashpw(password, bcrypt.gensalt())
-        user = User(username=username, password=h_pass)
+        h_pass = bcrypt.hashpw(
+            password.encode("utf-8") if isinstance(password, str) else password,
+            bcrypt.gensalt(),
+        ) 
+        user = User(username=username, password=h_pass.decode("latin-1"))
         db.add(user)
         db.commit()
         db.refresh(user)
