@@ -43,7 +43,6 @@ def get_fav() :
     finally : 
         db.close()  
 
-
 def recommend(m_t):
     """
         Algorithm for fetching the media :-> 

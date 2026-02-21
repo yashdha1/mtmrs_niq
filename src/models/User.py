@@ -17,14 +17,3 @@ class User(Base):
     reviews = relationship('Review', back_populates='user')
     sessions = relationship('Session', back_populates='user')
     favorites = relationship('Favorite', back_populates='user')
-
-class Session(Base):
-    __tablename__ = 'sessions'
-    
-    session_id = Column(String(64), primary_key=True)
-    user_id = Column(Integer, ForeignKey('users.u_id'), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    expires_at = Column(DateTime, nullable=False)
-    
-    # Relationships
-    user = relationship('User', back_populates='sessions')

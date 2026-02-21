@@ -1,21 +1,24 @@
 ***MTMRS ***
 
+**1. also requried docker redis docker image to be started on localhost:6379**
+```docker run --name redis -d -p 6379:6379 redis:latest```
 startup of the application initializes the database and make the table and initialize the medias and .csv file
 
 
-```
+```bash
 uv sync
 uv run .\src\initialize.py
 ```
 
-**1. also requried docker redis docker image to be started on localhost:6379**
-```docker run --name redis -d -p 6379:6379 redis:latest```
-
 **2. first register using only :**
-```uv run media_review.py --register <USERNAME> <PASS>```
+```bash
+uv run media_review.py --register <USERNAME> <PASS>
+```
 
 **3. then login  starts the session :** 
-```uv run media_review.py --login <USERNAME> <PASS>```
+```bash
+uv run media_review.py --login <USERNAME> <PASS>
+```
 
     only after login : -> 
 

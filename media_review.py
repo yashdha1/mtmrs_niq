@@ -100,11 +100,6 @@ def main() :
 
         data = fetch_session_data(SessionManager.get_stored_session())
 
-        # TODO : 
-        #  -> Top rated will be cached : for better usages:-> 
-        #   for the notification pattern   
-        #  -> notification wali scene : 
-
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
             return None
@@ -185,8 +180,6 @@ def main() :
                 elif uin.startswith("--search") : 
                     from src.services.media import search_media
                     curr = uin.split(" ")
-
-                    # TODO : Add functionality of the viewing reviews of the media in the future:
                     print("searching media!")
                     search_media(" ".join(curr[1:]))
 
@@ -207,8 +200,6 @@ def main() :
                         print(Fore.RED + "Invalid type." + Style.RESET_ALL)
                         return None
                     genre = " ".join(curr[2:])
-
-                    # TODO : Add redis caching here 
                     get_top_rated(t, genre)
                     print("Getting top rated media items...")
                 

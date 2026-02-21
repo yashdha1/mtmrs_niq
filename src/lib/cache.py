@@ -44,7 +44,6 @@ def check_in_cache(t, genre):
         return None
 
 def delete_pattern(pattern):
-    """Delete all Redis keys matching pattern (e.g. 'recommend:*', 'media:list:*')."""
     try:
         r = _connect_cache()
         if not r:
@@ -60,7 +59,6 @@ def delete_pattern(pattern):
 
 
 def media_to_dict(media):
-    """Convert a Media ORM object to a JSON-serializable dict (e.g. for Redis)."""
     mt = media.media_type
     return {
         "media_id": media.media_id,
