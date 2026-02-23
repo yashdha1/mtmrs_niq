@@ -61,8 +61,7 @@ def check_notifications(user_id):
     key = f"n:{user_id}"
     ntf_list = r.lrange(key, 0, -1)
     if not ntf_list:
-        return
-    print(Fore.GREEN + "You have new notifications. --notification to view." + Style.RESET_ALL)
+        return 
     return ntf_list
 
 def clear_notifications(user_id):
@@ -76,7 +75,8 @@ def clear_notifications(user_id):
     r.delete(key)
 
 def save_notification_locally(ntf_list) : 
-    if not ntf_list:
-        print(Fore.YELLOW + "No new notification sent." + Style.RESET_ALL)
-        return None 
+    if not ntf_list: 
+        return None , "No new notifications."
+
     NotificationManager.set_ntf_list(ntf_list)
+    return True, "New notifications."

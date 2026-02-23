@@ -1,10 +1,12 @@
 import argparse as ap 
-from operator import ifloordiv
 import os
-import sys  
+import sys
+import time
+import threading
 from pathlib import Path
 from colorama import Fore, Style
 from pyfiglet import Figlet
+from src.lib.notify import check_notifications, save_notification_locally, clear_notifications
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  
@@ -95,8 +97,7 @@ def main() :
 
     if __APPLICATION__ : 
         from src.lib.redis_c import fetch_session_data
-        from src.lib.SessionManager import SessionManager
-        from src.lib.notify import check_notifications, save_notification_locally, clear_notifications
+        from src.lib.SessionManager import SessionManager 
 
         data = fetch_session_data(SessionManager.get_stored_session())
 
@@ -107,18 +108,22 @@ def main() :
             show_banner(data.get("username", "Guest"))
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
-            while __APPLICATION__ : 
+            def poll_ntf(data):
+                while True:
+                    time.sleep(2)
+                    ntf_list = check_notifications(data.get("user_id"))
+                    if ntf_list:
+                        save_notification_locally(ntf_list)
+                        clear_notifications(data.get("user_id"))
+                        print("\n" + Fore.RED + f"You have {len(ntf_list)} notifications. --notify to view." + Style.RESET_ALL + "\n" + Fore.YELLOW + ">>> " + Style.RESET_ALL, end="", flush=True)
 
-                # checking notification in each of the iteration :
-                ntf_list = check_notifications(data.get("user_id"))
-                save_notification_locally(ntf_list)
-                # del from the rediss : 
-                clear_notifications(data.get("user_id"))
+            # daemon thread to check for the notification -> 
+            threading.Thread(target=poll_ntf, args=(data,), daemon=True).start()
 
+            while __APPLICATION__ :
                 uin = input(Fore.YELLOW + ">>> " + Style.RESET_ALL).strip().lower()
-                
                 # fun :
-                if uin == "" : 
+                if uin == "" :
                     continue  
                 elif uin == "clear" :  
                     os.system("cls" if os.name == "nt" else "clear")
@@ -158,7 +163,7 @@ def main() :
                     from src.services.media import add_bulk_reviews_threaded
                     curr = uin.split()
                     file_path = curr[1] if len(curr) > 1 else ""
-                    num_threads = int(curr[2]) if len(curr) > 2 else 4
+                    num_threads = 10 # keeping it static with 10 for now
                     if not file_path or not os.path.exists(file_path):
                         print(Fore.RED + "File not found." + Style.RESET_ALL)
                     else:
