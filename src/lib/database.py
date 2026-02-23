@@ -22,7 +22,7 @@ SessionLocal = sessionmaker(
 def init_db():
     from src.models.Media import Media
     from src.models.Review import Review
-    from src.models.User import User, Session
+    from src.models.User import User
     from src.models.Favorite import Favorite
     Base.metadata.create_all(bind=engine)
 

@@ -8,7 +8,6 @@ from colorama import Fore, Style
 
 
 from src.models.User import User
-from src.models.User import Session
 from src.lib.redis_c import put_session_data
 import bcrypt 
 

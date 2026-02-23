@@ -1,8 +1,6 @@
 from sqlalchemy import Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
-from sqlalchemy import DateTime
-from datetime import datetime, timezone
-from src.lib.database import Base 
+from src.lib.database import Base
 
 
 class User(Base):
@@ -12,8 +10,7 @@ class User(Base):
     password = Column(String(255), nullable=False)
     username = Column(String(255), unique=True, nullable=False)
     email = Column(String(255), nullable=True)
-    
-    # Relationships
+
+    # no session are required here,  sessions live in the redis. 
     reviews = relationship('Review', back_populates='user')
-    sessions = relationship('Session', back_populates='user')
     favorites = relationship('Favorite', back_populates='user')
