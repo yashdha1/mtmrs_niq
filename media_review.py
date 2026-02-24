@@ -110,7 +110,7 @@ def main() :
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
             def poll_ntf(data):
                 while True:
-                    time.sleep(2)
+                    time.sleep(1)
                     ntf_list = check_notifications(data.get("user_id"))
                     if ntf_list:
                         save_notification_locally(ntf_list)
@@ -150,7 +150,7 @@ def main() :
                     rating = curr[2]
                     description = " ".join(curr[3:])
 
-                    from src.services.media import add_media_review
+                    from src.services.reviews import add_media_review
                     print(f"Adding the user review..." ) 
                     add_media_review(m_id, rating, description)
                     print(Fore.GREEN + "Review added successfully." + Style.RESET_ALL)
@@ -160,7 +160,7 @@ def main() :
                 # 3. bulke mein reviews 
                 # threaded 
                 elif uin.startswith("--bulk-review-t"):
-                    from src.services.media import add_bulk_reviews_threaded
+                    from src.services.reviews import add_bulk_reviews_threaded
                     curr = uin.split()
                     file_path = curr[1] if len(curr) > 1 else ""
                     num_threads = 10 # keeping it static with 10 for now
@@ -171,7 +171,7 @@ def main() :
                         print(Fore.GREEN + "Bulk reviews (threaded) done." + Style.RESET_ALL)
                 # single threaded
                 elif uin.startswith("--bulk-review"):
-                    from src.services.media import add_bulk_reviews
+                    from src.services.reviews import add_bulk_reviews
                     curr = uin.split(" ")
                     file_path = curr[1]
                     print(file_path)
@@ -201,6 +201,11 @@ def main() :
                     from src.services.media import get_top_rated
                     curr = uin.split(" ")
                     t = curr[1] 
+
+                    if not t : # checker 
+                        print(Fore.RED + "Invalid type. check --man" + Style.RESET_ALL)
+                        continue
+
                     if t != "movie" and t != "tvshow" and t != "music" : 
                         print(Fore.RED + "Invalid type." + Style.RESET_ALL)
                         return None
@@ -211,6 +216,9 @@ def main() :
                 # 7. fav operations 
                 elif uin.startswith("--fav-a") : 
                     curr = uin.split(" ")
+                    if not curr : 
+                        print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
+                        continue
                     m_id = curr[1]
                     from src.services.fav import add_fav
                     add_fav(m_id)

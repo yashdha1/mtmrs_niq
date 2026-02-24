@@ -55,6 +55,11 @@ def delete_session_data(sid, uid=None):
 
 # helper 
 def validate_session(uid, sid):
+    """
+    validate the session data for the user
+    and return the data.id and data.username -> 
+    this will be called in every operations : 
+    """
     r_conn = connect_redis()
     try: 
         ssid = r_conn.get(f"user:{uid}:session")
