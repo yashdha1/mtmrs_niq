@@ -1,6 +1,7 @@
 import json
 import redis  
 from colorama import Fore, Style
+from src.lib.logger import log_info, log_error
 
 
 def connect_redis():
@@ -10,6 +11,7 @@ def connect_redis():
         r = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
         return r
     except Exception as e :
+        log_error("redis_c", "connect_redis", f"Failed to connect to Redis: {e}", exc_info=True)
         print(Fore.RED + f" #### Failed to connect to Redis: {e}" + Style.RESET_ALL)
         return None
 
@@ -21,9 +23,11 @@ def fetch_session_data(sid):
         if session_data:
             return json.loads(session_data)
         else :
+            log_info("redis_c", "fetch_session_data", "Session expired or does not exist")
             print(Fore.YELLOW + "Session expired or does not exist." + Style.RESET_ALL)
             return None
     except Exception as e : 
+        log_error("redis_c", "fetch_session_data", f"Error fetching session data: {e}", exc_info=True)
         print(Fore.RED + f"Error fetching session data: {e}" + Style.RESET_ALL)
         return None
 
@@ -38,6 +42,7 @@ def put_session_data(sid, data, expiry_time=3600) :
         if uid is not None:
             r_conn.setex(f"user:{uid}:session", expiry_time, sid)
     except Exception as e : 
+        log_error("redis_c", "put_session_data", f"Error putting session data: {e}", exc_info=True)
         print(Fore.RED + f"Error putting session data: {e}" + Style.RESET_ALL)
 
 def delete_session_data(sid, uid=None):
@@ -51,6 +56,7 @@ def delete_session_data(sid, uid=None):
         
         print(Fore.GREEN + "Session deleted successfully." + Style.RESET_ALL)
     except Exception as e:
+        log_error("redis_c", "delete_session_data", f"Error deleting session data: {e}", exc_info=True)
         print(Fore.RED + f"Error deleting session data: {e}" + Style.RESET_ALL)
 
 # helper 
@@ -64,6 +70,7 @@ def validate_session(uid, sid):
     try: 
         ssid = r_conn.get(f"user:{uid}:session")
         if not ssid:
+            log_info("redis_c", "validate_session", "Invalid or expired session")
             print(Fore.RED + "Invalid or expired session. Please login again." + Style.RESET_ALL)
             return None
 
@@ -72,12 +79,14 @@ def validate_session(uid, sid):
             ssid = ssid.decode()
 
         if ssid != sid:
+            log_info("redis_c", "validate_session", "Session mismatch")
             print(Fore.RED + "Session mismatch. Please login again." + Style.RESET_ALL)
             return None
 
         session_data = r_conn.get(f"session:{sid}")
 
         if not session_data:
+            log_info("redis_c", "validate_session", "Session expired")
             print(Fore.RED + "Session expired. Please login again." + Style.RESET_ALL)
             return None
         if isinstance(session_data, bytes):
@@ -86,5 +95,6 @@ def validate_session(uid, sid):
         return json.loads(session_data)
 
     except Exception as e:
+        log_error("redis_c", "validate_session", f"Error during session validation: {e}", exc_info=True)
         print(Fore.RED + f"Error during session validation: {e}" + Style.RESET_ALL)
         return None

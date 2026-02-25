@@ -10,10 +10,12 @@ from src.models.Review import Review
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 from colorama import Fore, Style
- 
+from src.lib.logger import log_user_action, log_info, log_error
+
 def fetch_my_review():
     data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
     if not data:
+        log_info("reviews", "fetch_my_review", "Invalid or expired session")
         print("Not a valid session!")
         return None
 
@@ -27,6 +29,7 @@ def fetch_my_review():
         )
 
         if not reviews:
+            log_info("reviews", "fetch_my_review", "No reviews found")
             print(Fore.YELLOW + "No reviews found." + Style.RESET_ALL)
             return None 
 
@@ -47,9 +50,11 @@ def fetch_my_review():
         
         print("fetched and now beautifying them...")
         pretty_table.render_pretty_table(table_data, title="My Reviews")
+        log_info("reviews", "fetch_my_review", "Fetched user reviews")
         return True
 
     except Exception as e:
+        log_error("reviews", "fetch_my_review", f"Error fetching reviews: {e}", exc_info=True)
         print(Fore.RED + f"Error fetching reviews: {e}" + Style.RESET_ALL)
         return None
 
@@ -81,6 +86,7 @@ def fetch_review_byid(lis):
         pretty_table.render_pretty_table(table_data, title="Review(s) by ID")
         return True
     except Exception as e:
+        log_error("reviews", "fetch_review_byid", f"Error fetching review: {e}", exc_info=True)
         print(Fore.RED + f"Error fetching review: {e}" + Style.RESET_ALL)
         return None
 
@@ -113,6 +119,7 @@ def helper(curr_rating, media_id, db=None):
     except Exception as e:
         if own_session:
             db.rollback()
+        log_error("reviews", "helper", f"Error updating rating: {e}", exc_info=True)
         print(Fore.RED + f"Error updating rating: {e}" + Style.RESET_ALL)
         return None
     finally:
@@ -126,6 +133,7 @@ def add_media_review(m_id, rating, description):
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
     )
     if not data:
+        log_info("reviews", "add_media_review", "Invalid or expired session")
         return None
     user_id = data.get("user_id")
     db = SessionLocal()
@@ -162,6 +170,7 @@ def add_media_review(m_id, rating, description):
             from src.lib.notify import notify_users_review
             notify_users_review(db, m_id, existing.reviewid)
 
+            log_user_action(user_id=user_id, username=data.get("username", ""), action="REVIEW_UPDATED", details=f"media_id={m_id}")
             print(Fore.GREEN + "Review updated successfully." + Style.RESET_ALL)
         else:
             # create new review
@@ -177,8 +186,10 @@ def add_media_review(m_id, rating, description):
             db.refresh(review)
             from src.lib.notify import notify_users_review
             notify_users_review(db, m_id, review.reviewid)
+            log_user_action(user_id=user_id, username=data.get("username", ""), action="REVIEW_ADDED", details=f"media_id={m_id}")
             print(Fore.GREEN + "Review added successfully." + Style.RESET_ALL)
     except Exception as e:
+        log_error("reviews", "add_media_review", f"Error adding media review: {e}", exc_info=True)
         print(Fore.RED + f"Error adding media review: {e}" + Style.RESET_ALL)
     finally:
         db.close()
@@ -189,6 +200,7 @@ def add_bulk_reviews(file_path):
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
     )
     if not data:
+        log_info("reviews", "add_bulk_reviews", "Invalid or expired session")
         return None
 
     import csv
@@ -247,11 +259,13 @@ def add_bulk_reviews(file_path):
             )
         db.commit()
         ed = time.perf_counter()
+        log_user_action(user_id=usrid, username=data.get("username", ""), action="BULK_REVIEWS", details=f"{len(reviews)} reviews")
         print(Fore.GREEN + f"Reviews added successfully. {len(reviews)} reviews added." + Style.RESET_ALL)
         print(Fore.CYAN + f"[add_bulk_reviews] st-ed time: {ed - st:.3f}s" + Style.RESET_ALL)
         return True
     except Exception as e:
         db.rollback()
+        log_error("reviews", "add_bulk_reviews", f"Error adding bulk reviews: {e}", exc_info=True)
         print(Fore.RED + f"Error adding bulk reviews: {e}" + Style.RESET_ALL)
         return None
     finally:
@@ -314,6 +328,7 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
     )
     if not data:
+        log_info("reviews", "add_bulk_reviews_threaded", "Invalid or expired session")
         return None
 
     import csv
@@ -363,9 +378,11 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
         delete_pattern("media:list:*")
 
         ed = time.perf_counter()
+        log_user_action(user_id=data.get("user_id"), username=data.get("username", ""), action="BULK_REVIEWS_THREADED", details=f"{len(rows)} reviews")
         print(Fore.GREEN + f"Bulk review done - {len(rows)} reviews processed." + Style.RESET_ALL)
         print(Fore.CYAN + f"[add_bulk_reviews_threaded] st-ed time: {ed - st:.3f}s" + Style.RESET_ALL)
         return True
     except Exception as e:
+        log_error("reviews", "add_bulk_reviews_threaded", f"Error in bulk review (threaded): {e}", exc_info=True)
         print(Fore.RED + f"Error in bulk review (threaded): {e}" + Style.RESET_ALL)
         return None

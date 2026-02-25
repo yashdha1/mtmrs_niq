@@ -3,6 +3,8 @@ import random
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
+from src.lib.logger import log_info, log_error
+
 Base = declarative_base()
 
 DATABASE_URL = os.getenv("SQLITE_URL", "sqlite:///media_reviews.db")
@@ -25,6 +27,7 @@ def init_db():
     from src.models.User import User
     from src.models.Favorite import Favorite
     Base.metadata.create_all(bind=engine)
+    log_info("database", "init_db", "Tables created")
 
 # integrating factory pattern for the object creation, type checking just that
 def fill_media_db():
@@ -53,6 +56,7 @@ def fill_media_db():
     session = SessionLocal()
     try:
         if session.query(Media).first() is not None:
+            log_info("database", "fill_media_db", "Media table already populated, skipping")
             return
         print("Adding random data")
         for _ in range(1000):
@@ -90,6 +94,11 @@ def fill_media_db():
             )
         session.bulk_save_objects(media_objects)
         session.commit()
+        log_info("database", "fill_media_db", f"Added {len(media_objects)} media entries")
 
+    except Exception as e:
+        session.rollback()
+        log_error("database", "fill_media_db", f"Error filling media db: {e}", exc_info=True)
+        raise
     finally:
         session.close()
