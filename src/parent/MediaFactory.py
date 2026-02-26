@@ -54,20 +54,42 @@ class Music(Media):
 # abstract creator factory : 
 class MediaFactory(ABC) : 
     @abstractmethod
-    def create_media(self) -> Media : 
+    def create_media(self, media_id=0, title="", genre="", creator="") -> Media : 
         """Factory method to create media objects based on the media type."""
         pass
 
 
 # concreate creators : 
 class MovieProcessor(MediaFactory):
-    def create_media(self) -> Media:
-        return Movie()
+    def create_media(self, media_id=0, title="", genre="", creator="") -> Media:
+        return Movie(media_id=media_id, title=title, genre=genre, creator=creator)
 
 class TVshowProcessor(MediaFactory):
-    def create_media(self) -> Media:
-        return TVshow()
+    def create_media(self, media_id=0, title="", genre="", creator="") -> Media:
+        return TVshow(media_id=media_id, title=title, genre=genre, creator=creator)
 
 class MusicProcessor(MediaFactory):
-    def create_media(self) -> Media:
-        return Music()
+    def create_media(self, media_id=0, title="", genre="", creator="") -> Media:
+        return Music(media_id=media_id, title=title, genre=genre, creator=creator)
+
+
+def get_media_product(media_type, media_id=0, title="", genre="", creator=""):
+    """Return a concrete Media instance for the given type. Use for validation or type-specific logic."""
+    _factories = {
+        MediaType.MOVIE: MovieProcessor(),
+        MediaType.WEB_SHOW: TVshowProcessor(),
+        MediaType.MUSIC: MusicProcessor(),
+    }
+    # Support model MediaTypes (MOVIE, TVSHOW, MUSIC) by normalizing to MediaType
+    if hasattr(media_type, "value"):
+        media_type = media_type.value
+    if isinstance(media_type, str):
+        key = media_type.upper()
+        type_map = {"MOVIE": MediaType.MOVIE, "TVSHOW": MediaType.WEB_SHOW, "MUSIC": MediaType.MUSIC}
+        media_type = type_map.get(key)
+        if media_type is None:
+            raise ValueError(f"Unknown media type: {key}")
+    factory = _factories.get(media_type)
+    if factory is None:
+        raise ValueError(f"Unknown media type: {media_type}")
+    return factory.create_media(media_id=media_id, title=title, genre=genre, creator=creator)

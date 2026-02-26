@@ -59,9 +59,9 @@ def check_notifications(user_id):
     if not r:
         return
     key = f"n:{user_id}"
+    if not r.exists(key):
+        return None
     ntf_list = r.lrange(key, 0, -1)
-    if not ntf_list:
-        return 
     return ntf_list
 
 def clear_notifications(user_id):

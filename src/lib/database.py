@@ -42,7 +42,7 @@ def init_db():
 # integrating factory pattern for the object creation, type checking just that
 def fill_media_db():
     from src.models.Media import Media, MediaTypes
-    from src.parent.MediaFactory import Movie, TVshow, Music
+    from src.parent.MediaFactory import get_media_product
     from faker import Faker
 
     faker = Faker()
@@ -52,15 +52,8 @@ def fill_media_db():
     tv_genres = ["Drama", "Comedy", "Fantasy", "Crime", "Documentary"]
     music_genres = ["Rock", "Pop", "Jazz", "Hip-Hop", "Electronic", "Classical"]
 
-    # validation for media type -> makes no sense 
     def validate_media(title: str, genre: str, creator: str, media_type: MediaTypes) -> bool:
-        temp_id = 1
-        if media_type == MediaTypes.MOVIE:
-            product = Movie(media_id=temp_id, title=title, genre=genre, creator=creator)
-        elif media_type == MediaTypes.TVSHOW:
-            product = TVshow(media_id=temp_id, title=title, genre=genre, creator=creator)
-        else:
-            product = Music(media_id=temp_id, title=title, genre=genre, creator=creator)
+        product = get_media_product(media_type, media_id=1, title=title, genre=genre, creator=creator)
         return product.validate()
 
     session = SessionLocal()

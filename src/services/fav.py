@@ -3,6 +3,7 @@ from src.lib.SessionManager import SessionManager
 from src.models.Favorite import Favorite
 from src.lib.database import SessionLocal
 from colorama import Fore, Style
+from src.models.Media import Media
 from src.lib.pretty_table import render_pretty_table
 
 def add_fav(item) : 
@@ -13,6 +14,19 @@ def add_fav(item) :
     
     db = SessionLocal() 
     try : 
+        existing = (
+            db.query(Favorite)
+            .filter(Favorite.user_id == data.get("user_id"), Favorite.media_id == item)
+            .first()
+        ) 
+        media_exist = db.query(Media).filter(Media.media_id == item).first()
+        if not media_exist : 
+            print(Fore.YELLOW + "Media not found!" + Style.RESET_ALL)
+            return None
+        if existing : 
+            print(Fore.YELLOW + "Item already in favorites!" + Style.RESET_ALL)
+            return None
+        
         fav = Favorite(user_id=data.get("user_id"), media_id=item)
         db.add(fav)
         db.commit()

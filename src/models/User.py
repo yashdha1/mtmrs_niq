@@ -8,8 +8,7 @@ class User(Base):
 
     u_id = Column(Integer, primary_key=True, autoincrement=True)
     password = Column(String(255), nullable=False)
-    username = Column(String(255), unique=True, nullable=False)
-    email = Column(String(255), nullable=True)
+    username = Column(String(255), unique=True, nullable=False) 
 
     # no session are required here,  sessions live in the redis. 
     reviews = relationship('Review', back_populates='user')

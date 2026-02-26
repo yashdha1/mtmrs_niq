@@ -106,7 +106,7 @@ def main() :
         if not data : 
             print(Fore.RED + "Session expired or invalid. Please login again." + Style.RESET_ALL)
             return None
-        if __APPLICATION__ :
+        try : 
             show_banner(data.get("username", "Guest"))
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
@@ -130,7 +130,7 @@ def main() :
                 if uin == "" :
                     continue  
                 elif uin == "clear" :  
-                    os.system("cls" if os.name == "nt" else "clear")
+                    os.system("cls")
                 elif uin == "--man" : 
                     from src.static.man import show_man_cmds
                     print(show_man_cmds()) 
@@ -284,6 +284,12 @@ def main() :
                 else : 
                     print(Fore.RED + "Unknown command. Type --man for manual." + Style.RESET_ALL)
             print()
+        except KeyboardInterrupt:
+            # Handle Ctrl+C
+            print("Inturrupted by the user. Logging out...")
+        finally:
+            logout()
+            __APPLICATION__ = False
 
 if __name__ == "__main__":
     main() 

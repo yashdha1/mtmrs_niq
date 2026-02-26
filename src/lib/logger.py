@@ -91,14 +91,5 @@ def log_debug(level: str, module: str, function: str, message: str, exc_info: bo
 def log_error(module: str, function: str, message: str, exc_info: bool = True):
     log_debug("ERROR", module, function, message, exc_info=exc_info)
 
-
-def log_warning(module: str, function: str, message: str):
-    log_debug("WARNING", module, function, message)
-
-
 def log_info(module: str, function: str, message: str):
     log_debug("INFO", module, function, message)
-
-
-def log_debug_msg(module: str, function: str, message: str):
-    log_debug("DEBUG", module, function, message)

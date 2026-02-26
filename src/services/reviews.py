@@ -138,12 +138,16 @@ def add_media_review(m_id, rating, description):
     user_id = data.get("user_id")
     db = SessionLocal()
     try:
+        media_exist = db.query(Media).filter(Media.media_id == m_id).first()
+        if not media_exist : 
+            print(Fore.YELLOW + "Media not found!" + Style.RESET_ALL)
+            return None
         existing = (
             db.query(Review)
             .filter(Review.user_id == user_id, Review.media_id == m_id)
             .first()
         )
-        if existing: 
+        if existing: # update
             total = db.query(Review).filter(Review.media_id == m_id).count()
 
             # updating the media rating here itself
@@ -151,7 +155,8 @@ def add_media_review(m_id, rating, description):
                 db.query(Media.rating).filter(Media.media_id == m_id).scalar()
             )
             new_rating_media = round(
-                (curr_media_rating * total - existing.rating + float(rating)) / total
+                (curr_media_rating * total - existing.rating + float(rating)) / total, 
+                1
             )
             db.query(Media).filter(Media.media_id == m_id).update(
                 {"rating": new_rating_media}, synchronize_session=False
@@ -213,10 +218,7 @@ def add_bulk_reviews(file_path):
             rows = list(csv.reader(file))
         if not rows:
             print(Fore.YELLOW + "No rows in file." + Style.RESET_ALL)
-            return None
-        if not rows:
-            print(Fore.YELLOW + "No data rows in file." + Style.RESET_ALL)
-            return None
+            return None 
 
         st = time.perf_counter()
         reviews = []
@@ -233,7 +235,7 @@ def add_bulk_reviews(file_path):
             reviews.append(
                 Review(user_id=usrid, media_id=mid, rating=rating, description=desc)
             )
-            by_media.setdefault(mid, []).append((rating, desc))
+            by_media.setdefault(mid, []).append(rating)
         media_ids = list(by_media.keys())
         current_ratings = {
             m.media_id: (m.rating or 0)
@@ -250,11 +252,11 @@ def add_bulk_reviews(file_path):
         for mid in media_ids:
             old_rating = current_ratings.get(mid, 0)
             old_count = counts.get(mid, 0)
-            new_ratings = [r for r, _ in by_media[mid]]  # already ints
+            new_ratings = by_media[mid]  # already ints
             n = len(new_ratings)
             total_sum = old_rating * old_count + sum(new_ratings)
             new_count = old_count + n
-            new_rating = round(total_sum / new_count) if new_count else 0
+            new_rating = round(total_sum / new_count , 1) if new_count else 0
             db.query(Media).filter(Media.media_id == mid).update(
                 {"rating": new_rating}, synchronize_session=False
             )
@@ -272,7 +274,7 @@ def add_bulk_reviews(file_path):
     finally:
         db.close()
 
-def _process_chunk(chunk_rows, user_id):
+def batch_processor(chunk_rows, user_id):
     """
     Process one chunk of bulk reviews in a dedicated DB session (for use in worker threads).
     chunk_rows: list of (mid, rating, desc) tuples.
@@ -308,7 +310,7 @@ def _process_chunk(chunk_rows, user_id):
             n = len(new_ratings)
             total_sum = old_rating * old_count + sum(new_ratings)
             new_count = old_count + n
-            new_rating = round(total_sum / new_count) if new_count else 0
+            new_rating = round(total_sum / new_count, 1) if new_count else 0
 
             # update the rating in the media TABLE : 
             db.query(Media).filter(Media.media_id == mid).update(
@@ -340,6 +342,7 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
     try:
         st = time.perf_counter()
         with open(file_path, "r") as file:
+            # reading it at once , not ideal
             raw_rows = list(csv.reader(file))
         if not raw_rows:
             print(Fore.YELLOW + "No rows in file." + Style.RESET_ALL)
@@ -373,7 +376,7 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
             futures = []
             for i, chunk in enumerate(chunks, 1):
                 futures.append(
-                    executor.submit(_process_chunk, chunk, data.get("user_id"))
+                    executor.submit(batch_processor, chunk, data.get("user_id"))
                 )
             for f in futures:
                 f.result()

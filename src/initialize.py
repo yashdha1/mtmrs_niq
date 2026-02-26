@@ -25,12 +25,12 @@ def starter():
             print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         
         # csv idea for bulk reviews
-        if input("Create 50000 random reviews csv file for operations. continue? (y/n): ").lower() != 'y':
+        if input("Create 1000 random reviews csv file for operations. continue? (y/n): ").lower() != 'y':
             log_info("initialize", "starter", "Skipped reviews CSV creation")
             print(Fore.YELLOW + "Skipping reviews creation." + Style.RESET_ALL)
         else:
             print("Creating reviews...", end="")
-            create_reviews_csv(50000)
+            create_reviews_csv(1000)
             log_info("initialize", "starter", "Reviews CSV created")
             print(Fore.GREEN + ".......Done." + Style.RESET_ALL)
         log_info("initialize", "starter", "Project setup successful")

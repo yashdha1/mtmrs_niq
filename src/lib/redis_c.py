@@ -32,7 +32,7 @@ def fetch_session_data(sid):
         print(Fore.RED + f"Error fetching session data: {e}" + Style.RESET_ALL)
         return None
 
-def put_session_data(sid, data, expiry_time=3600) :
+def put_session_data(sid, data, expiry_time=1800) :
     """2 entries in the redis database, 
         user:id:session:s_id
         session:s_id:data:payload
