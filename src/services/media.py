@@ -17,12 +17,7 @@ def fetch_media():
         + " "
         + str(SessionManager.get_stored_session())
     )
-    data = validate_session(
-        SessionManager.get_stored_id(), SessionManager.get_stored_session()
-    )
-    if not data:
-        log_info("media", "fetch_media", "Invalid or expired session")
-        return None
+    # no validation needed : 
     db = SessionLocal()
     try:
         media = db.query(Media).order_by(Media.media_id).all()
@@ -42,13 +37,6 @@ def fetch_media():
         db.close()
 
 def search_media(title):
-    data = validate_session(
-        SessionManager.get_stored_id(), SessionManager.get_stored_session()
-    )
-    if not data:
-        log_info("media", "search_media", "Invalid or expired session")
-        print("Not a valid session! ")
-        return None
     db = SessionLocal()
     try:
         media = db.query(Media).filter(Media.title.contains(title)).all()
@@ -66,10 +54,11 @@ def search_media(title):
         print(Fore.RED + f"Error searching media: {e}" + Style.RESET_ALL)
         return None
 
-def get_top_rated(t, genre, limit=10):
+def get_top_rated(t, genre, lim=10):
     # default top 10 rated can take from user tho
     from src.lib.cache import check_in_cache, upload_cache
     
+    # validating even tho not needed
     data = validate_session(
         SessionManager.get_stored_id(), SessionManager.get_stored_session()
     )
@@ -92,7 +81,7 @@ def get_top_rated(t, genre, limit=10):
                 db.query(Media)
                 .filter(Media.media_type == tt, Media.genre == g)
                 .order_by(Media.rating.desc())
-                .limit(limit)
+                .limit(lim)
                 .all()
             )
             if not media:

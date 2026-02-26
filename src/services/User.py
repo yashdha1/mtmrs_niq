@@ -63,17 +63,20 @@ def login(username, password) :
 
         if existing_sid:
             print(Fore.YELLOW + "User already logged in. Multiple sessions not allowed." + Style.RESET_ALL)
-            log_user_action(user_id=user.u_id, username=username, action="LOGIN_FAILED", details="Multiple sessions not allowed")
+            log_user_action(user_id=user.u_id, username=username, action="LOGIN_FAILED", details="Multiple sessions not allowed, Duplicate login attempt.")
             return None
          
         sid = str(uuid.uuid4())
         expiry_time= 3600  # if kept on session expires in 1 hr
         
+
+        # payload in the session:id:data:{}
         data = {
             "user_id": user.u_id,
             "username": user.username
         }
-
+        
+        # redis entries
         put_session_data(sid, data, expiry_time)
         log_user_action(user_id=user.u_id, username=username, action="LOGIN_SUCCESS", details=f"Session ID: {sid[:8]}...")
         print(Fore.GREEN + "Login successful. Session created. WELCOME BACK : " + user.username + Style.RESET_ALL)

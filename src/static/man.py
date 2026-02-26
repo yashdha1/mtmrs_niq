@@ -16,5 +16,5 @@ def show_man_cmds() :
     --fav-a <media_id>                           : Add a media item to your favorites.
     --fav-g                                      : Get your favorite media items.
     --recommend <type>                           : Get the statistically top recommended media item for you.
-    --notify                                     : Get notified for updates on media items you have intrest in. [statistics]
+    --notify                                     : Get notified for updates on media items you have intrest in.[Notificatios will be deleted once viewed]
 """

@@ -49,7 +49,7 @@ def recommend(m_t):
             1. get top 3 fav genre by cnt. 
             2. For each of those genres, fetch top 10 mmedia wal ishit.
             3. Exclude media the user has already favorited.
-            4. Return one random item from that candidate list. 
+            4. Return 3 random items from that candidate list. 
     """
     data = validate_session(SessionManager.get_stored_id(), SessionManager.get_stored_session())
     if not data:
@@ -96,7 +96,7 @@ def recommend(m_t):
                     Media.media_type == m_type
                 )
                 .order_by(desc(Media.rating), desc(Media.fav))
-                .limit(10)
+                .limit(30)
                 .all()
             )
             genre_media.extend(media_list)
@@ -118,7 +118,7 @@ def recommend(m_t):
         if not fil:
             print("intersection is empty rn add more fav for recommendations...")
             return None
-        return random.choice(fil)
+        return random.sample(fil, min(3, len(fil)))
     except Exception as e:
         print(Fore.RED + f"Error getting RECOMMENDATION :{e}" + Style.RESET_ALL)
         return None

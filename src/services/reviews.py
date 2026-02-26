@@ -184,6 +184,7 @@ def add_media_review(m_id, rating, description):
             db.add(review)
             db.commit()
             db.refresh(review)
+            
             from src.lib.notify import notify_users_review
             notify_users_review(db, m_id, review.reviewid)
             log_user_action(user_id=user_id, username=data.get("username", ""), action="REVIEW_ADDED", details=f"media_id={m_id}")
@@ -308,11 +309,14 @@ def _process_chunk(chunk_rows, user_id):
             total_sum = old_rating * old_count + sum(new_ratings)
             new_count = old_count + n
             new_rating = round(total_sum / new_count) if new_count else 0
+
+            # update the rating in the media TABLE : 
             db.query(Media).filter(Media.media_id == mid).update(
                 {"rating": new_rating}, synchronize_session=False
             )
         db.commit()
     except Exception as e:
+        log_error("reviews", "_process_chunk", f"Error processing chunk: {e}", exc_info=True)
         db.rollback()
         raise
     finally:
@@ -331,10 +335,10 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
         log_info("reviews", "add_bulk_reviews_threaded", "Invalid or expired session")
         return None
 
-    import csv
-    from src.lib.cache import delete_pattern
+    import csv 
 
     try:
+        st = time.perf_counter()
         with open(file_path, "r") as file:
             raw_rows = list(csv.reader(file))
         if not raw_rows:
@@ -353,18 +357,18 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
             print(Fore.YELLOW + "No data rows in file." + Style.RESET_ALL)
             return None
 
-        num_threads = min(num_threads, len(rows)) or 1
         chunk_size = len(rows) // num_threads
         remainder = len(rows) % num_threads
         chunks = []
         start = 0
+
         for i in range(num_threads):
             end = start + chunk_size + (1 if i < remainder else 0)
             if start < end:
                 chunks.append(rows[start:end])
             start = end
 
-        st = time.perf_counter()
+        # executor: 
         with ThreadPoolExecutor(max_workers=num_threads) as executor:
             futures = []
             for i, chunk in enumerate(chunks, 1):
@@ -373,9 +377,7 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
                 )
             for f in futures:
                 f.result()
-
-        delete_pattern("recommend:*")
-        delete_pattern("media:list:*")
+        
 
         ed = time.perf_counter()
         log_user_action(user_id=data.get("user_id"), username=data.get("username", ""), action="BULK_REVIEWS_THREADED", details=f"{len(rows)} reviews")

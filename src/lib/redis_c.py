@@ -16,6 +16,7 @@ def connect_redis():
         return None
 
 def fetch_session_data(sid):
+    """returns the payload by just the sessionID"""
     try : 
         r_conn = connect_redis()
         session_key = f"session:{sid}"
@@ -32,6 +33,10 @@ def fetch_session_data(sid):
         return None
 
 def put_session_data(sid, data, expiry_time=3600) :
+    """2 entries in the redis database, 
+        user:id:session:s_id
+        session:s_id:data:payload
+        """
     try : 
         r_conn = connect_redis()
         session_key = f"session:{sid}"
@@ -46,6 +51,7 @@ def put_session_data(sid, data, expiry_time=3600) :
         print(Fore.RED + f"Error putting session data: {e}" + Style.RESET_ALL)
 
 def delete_session_data(sid, uid=None):
+    """Delete the entries in the database."""
     try:
         r_conn = connect_redis()
         session_key = f"session:{sid}"

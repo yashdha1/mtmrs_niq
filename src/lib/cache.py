@@ -43,19 +43,6 @@ def check_in_cache(t, genre):
         print(Fore.YELLOW + f"Fresh Data (cache miss/error): {e}" + Style.RESET_ALL)
         return None
 
-def delete_pattern(pattern):
-    try:
-        r = _connect_cache()
-        if not r:
-            return False
-        deleted = 0
-        for key in r.scan_iter(match=pattern):
-            r.delete(key)
-            deleted += 1
-        return True
-    except Exception as e:
-        print(Fore.RED + f"Failed to delete pattern {pattern}: {e}" + Style.RESET_ALL)
-        return False
 
 
 def media_to_dict(media):

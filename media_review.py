@@ -18,10 +18,12 @@ def cmd_login(ns):
     result = login(ns.username, ns.password)
     if result:
         _id, sid = result
+
+        # save in the local PCB: 
         SessionManager.set_stored_session(sid)
         SessionManager.set_stored_id(_id)
         print(Fore.GREEN + "Session saved for this terminal. Session Created" + Style.RESET_ALL)
-        return True
+        return True # for the loop 
     else : 
         print(Fore.RED + "....ERROR LOGGING IN..." + Style.RESET_ALL)
         return False
@@ -51,14 +53,14 @@ def logout() :
 def show_banner(username: str = None):
     print()
     print(Fore.CYAN + "=" * 50 + Style.RESET_ALL)
-    f = Figlet(font='slant')
+    f = Figlet(font='big')
     logo = f.renderText('MRCLI')
     for line in logo.split('\n'):
         print(Fore.YELLOW + line + Style.RESET_ALL)
     
     # Tagline
     print(Fore.GREEN + " Media Review System" + Style.RESET_ALL)
-    print(Fore.CYAN + "  v1.0.0" + Style.RESET_ALL)
+    print(Fore.CYAN + "  v0.1.0" + Style.RESET_ALL)
     
     # Bottom border
     print(Fore.CYAN + "=" * 50 + Style.RESET_ALL)
@@ -108,14 +110,16 @@ def main() :
             show_banner(data.get("username", "Guest"))
             print(Fore.BLUE + "Welcome to the Media Review System CLI!" + Style.RESET_ALL)
             print(Fore.GREEN + ": USER INPUT : " + Style.RESET_ALL)
-            def poll_ntf(data):
+
+            # thread worker -> 
+            def poll_ntf(data): 
                 while True:
-                    time.sleep(1)
+                    time.sleep(1) 
                     ntf_list = check_notifications(data.get("user_id"))
                     if ntf_list:
                         save_notification_locally(ntf_list)
                         clear_notifications(data.get("user_id"))
-                        print("\n" + Fore.RED + f"You have {len(ntf_list)} notifications. --notify to view." + Style.RESET_ALL + "\n" + Fore.YELLOW + ">>> " + Style.RESET_ALL, end="", flush=True)
+                        print("\n" + Fore.GREEN + f"You have {len(ntf_list)} notifications. --notify to view." + Style.RESET_ALL + "\n" + Fore.YELLOW + ">>> " + Style.RESET_ALL, end="", flush=True)
 
             # daemon thread to check for the notification -> 
             threading.Thread(target=poll_ntf, args=(data,), daemon=True).start()
@@ -146,6 +150,9 @@ def main() :
                 # 2. review of the media by the current USER : 
                 elif uin.startswith("--review") :
                     curr = uin.split(" ")
+                    if len(curr) < 3:
+                        print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
+                        continue 
                     m_id = curr[1]
                     rating = curr[2]
                     description = " ".join(curr[3:])
@@ -162,24 +169,33 @@ def main() :
                 elif uin.startswith("--bulk-review-t"):
                     from src.services.reviews import add_bulk_reviews_threaded
                     curr = uin.split()
-                    file_path = curr[1] if len(curr) > 1 else ""
+
+                    if len(curr) < 2 : 
+                        print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
+                        continue
+                    file_path = curr[1]
                     num_threads = 10 # keeping it static with 10 for now
-                    if not file_path or not os.path.exists(file_path):
+
+                    if not os.path.exists(file_path):
                         print(Fore.RED + "File not found." + Style.RESET_ALL)
-                    else:
-                        add_bulk_reviews_threaded(file_path, num_threads=num_threads)
-                        print(Fore.GREEN + "Bulk reviews (threaded) done." + Style.RESET_ALL)
+                        continue
+                    add_bulk_reviews_threaded(file_path, num_threads=num_threads)
+                    print(Fore.GREEN + "Bulk reviews (threaded) done." + Style.RESET_ALL)
                 # single threaded
                 elif uin.startswith("--bulk-review"):
                     from src.services.reviews import add_bulk_reviews
                     curr = uin.split(" ")
+                    if len(curr) < 2 : 
+                        print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
+                        continue
                     file_path = curr[1]
                     print(file_path)
                     if not os.path.exists(file_path):
                         print(Fore.RED + "File not found." + Style.RESET_ALL)
-                    else:
-                        add_bulk_reviews(file_path)
-                        print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
+                        continue
+                    
+                    add_bulk_reviews(file_path)
+                    print(Fore.GREEN + "Bulk reviews added successfully." + Style.RESET_ALL)
 
                 # 4. get the media details of the media 
                 elif uin.startswith("--search") : 
@@ -209,14 +225,19 @@ def main() :
                     if t != "movie" and t != "tvshow" and t != "music" : 
                         print(Fore.RED + "Invalid type." + Style.RESET_ALL)
                         return None
-                    genre = " ".join(curr[2:])
-                    get_top_rated(t, genre)
+                    genre = curr[2]
+                    lim = 10 # default top 10 only 
+                    get_top_rated(t, genre, int(lim))
                     print("Getting top rated media items...")
                 
                 # 7. fav operations 
                 elif uin.startswith("--fav-a") : 
                     curr = uin.split(" ")
                     if not curr : 
+                        print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
+                        continue
+
+                    if len(curr) < 2 : 
                         print(Fore.RED + "Invalid command. check --man." + Style.RESET_ALL)
                         continue
                     m_id = curr[1]
@@ -234,16 +255,16 @@ def main() :
                     curr = uin.split()
                     if len(curr) < 1:
                         print(Fore.YELLOW + "Use the --man for usees instruction." + Style.RESET_ALL)
-                    
+                        continue
                     t = curr[1].lower()
                     if t not in ("movie", "tvshow", "music"):
                         print(Fore.RED + "Invalid type. Use movie, tvshow, or music." + Style.RESET_ALL)
                     
-                    print("Getting media recommendations for you...")
+                    print("Getting media recommendations for you...") # reviews are random by default. 
                     result = recommend(t)
                     if result:
                         from src.lib.pretty_table import render_pretty_table
-                        render_pretty_table([result], title="Recommended for you")
+                        render_pretty_table(result, title="Recommendations for you...")
             
                 # 9. get notified 
                 elif uin.startswith("--notify") :  
@@ -258,9 +279,8 @@ def main() :
                         print(Fore.YELLOW + "No new notification received!" + Style.RESET_ALL)
                         continue
                     fetch_review_byid(lis)
-                    NotificationManager.clear_ntf_list()
-                    print(".NOTIFCATION.Notifications cleared.")
-                    print("Notifications cleared.")
+                    NotificationManager.clear_ntf_list() # del the mangager 
+                    print("Notifications cleared.") 
                 else : 
                     print(Fore.RED + "Unknown command. Type --man for manual." + Style.RESET_ALL)
             print()
