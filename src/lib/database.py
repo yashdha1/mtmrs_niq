@@ -1,6 +1,6 @@
 import os
 import random
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 from src.lib.logger import log_info, log_error
@@ -13,6 +13,16 @@ engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False},
 )
+
+
+@event.listens_for(engine, "connect")
+def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
+    """Enable foreign keys in SQLite, else it will add without checking the foreign key constraints."""
+    if "sqlite" in DATABASE_URL:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON;")
+        cursor.close()
+
 
 SessionLocal = sessionmaker(
     autocommit=False,
