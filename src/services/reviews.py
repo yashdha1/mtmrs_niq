@@ -225,7 +225,7 @@ def add_bulk_reviews(file_path):
         by_media = {}
         for row in rows:
             try:
-                mid, rating = int(row[0]), int(row[1])
+                mid, rating = int(row[0]), float(row[1])
             except (ValueError, IndexError):
                 continue  # skip bad rows
             desc = row[2] if len(row) > 2 else ""
@@ -318,7 +318,7 @@ def batch_processor(chunk_rows, user_id):
             )
         db.commit()
     except Exception as e:
-        log_error("reviews", "_process_chunk", f"Error processing chunk: {e}", exc_info=True)
+        log_error("reviews", "batch_processor", f"Error processing chunk: {e}", exc_info=True)
         db.rollback()
         raise
     finally:
@@ -351,7 +351,7 @@ def add_bulk_reviews_threaded(file_path, num_threads=4):
         rows = []
         for row in raw_rows:
             try:
-                mid, rating = int(row[0]), int(row[1])
+                mid, rating = int(row[0]), float(row[1])
             except (ValueError, IndexError):
                 continue
             desc = row[2] if len(row) > 2 else ""
