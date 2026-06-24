@@ -1,0 +1,26 @@
+# docker-compose.yml
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: mtmrs_app
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: mtmrs_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:
